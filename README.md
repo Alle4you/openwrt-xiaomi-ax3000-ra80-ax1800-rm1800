@@ -1,6 +1,6 @@
 # OpenWrt for Xiaomi AX3000 (RA80) and Xiaomi AX1800 (RM1800)
 
-OpenWrt 25.12.4 images, source patches and full documentation for two Xiaomi
+OpenWrt 25.12.6 images, source patches and full documentation for two Xiaomi
 tower routers that are not supported by upstream OpenWrt:
 
 - **Xiaomi AX3000, model RA80** (Qualcomm IPQ5000 + QCN6102), a new port.
@@ -88,7 +88,7 @@ Images are attached to the [Releases](../../releases) page, with a
 
 What is in the images:
 
-- OpenWrt 25.12.4 with the patches in [`patches/`](patches);
+- OpenWrt 25.12.6 with the patches in [`patches/`](patches);
 - LuCI, `wpad-mbedtls` (802.11k/v/r), `usteer` with its LuCI page, `relayd`;
 - LAN at **192.168.31.1/24** (the same address as the stock firmware), DHCP
   server on;
@@ -134,7 +134,7 @@ scripts/build.sh ax3000
 scripts/build.sh ax1800
 ```
 
-The script clones OpenWrt v25.12.4, applies the patches, uses pinned feeds and
+The script clones OpenWrt v25.12.6, applies the patches, uses pinned feeds and
 leaves the images in `out/<device>/`. See [docs/building.md](docs/building.md).
 
 ## Credits

@@ -308,9 +308,9 @@ Memory available in use is covered in [problems](problems.md).
 
 | Component | Stock | OpenWrt |
 |---|---|---|
-| Firmware | Xiaomi 1.0.58, region CN | OpenWrt 25.12.4 |
+| Firmware | Xiaomi 1.0.58, region CN | OpenWrt 25.12.6 |
 | Bootloader | U-Boot 2016.01 (Jul 15 2021) | Same, not replaced |
-| Kernel | Linux 4.4.60, 32-bit ARMv7 | Linux 6.12.87, AArch64 |
-| Wi-Fi driver | Qualcomm proprietary (cnss2, qca-wifi) | ath11k, mac80211 backports from Linux 6.18.26 |
+| Kernel | Linux 4.4.60, 32-bit ARMv7 | Linux 6.12.112, AArch64 |
+| Wi-Fi driver | Qualcomm proprietary (cnss2, qca-wifi) | ath11k, mac80211 backports from Linux 6.18.55 |
 | WLAN firmware | `WLAN.HK.2.5.r4-00683`, `fw_version 0x2503ffff`, built 2023-03-07 | `WLAN.HK.2.7.0.1-01744-QCAHKSWPL_SILICONZ-1`, `fw_version 0x270206d0`, built 2022-08-04 |
 | Board data files | `bdwlan.b24` and `bdwlan.b60`, byte 0x45c = 0x03 | The same files with byte 0x45c = 0x00, packed as `board-2.bin` |

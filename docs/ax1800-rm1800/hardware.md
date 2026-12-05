@@ -255,6 +255,6 @@ reserved` out of 65536. Why the base port used the 512 MB layout and what the
 | Stock firmware | 1.0.394 (CN), kernel 4.4.60 |
 | Stock Wi-Fi driver | QCA `cnss` (`qcom,cnss-qca6018`), FW memory mode 2 |
 | U-Boot | 2016.01, build `rm1800_ota_publish-133` |
-| OpenWrt | 25.12.4, `r32933-4ccb782af7`, kernel 6.12.87 |
-| mac80211 / ath11k | backports from Linux 6.18.26 |
+| OpenWrt | 25.12.6, `r33311-981c978eff`, kernel 6.12.112 |
+| mac80211 / ath11k | backports from Linux 6.18.55 |
 | ath11k firmware | `WLAN.HK.2.5.0.1-03982-QCAHKSWPL_SILICONZ-3` (`fw_version 0x25008f8e`, built 2024-03-01) |
