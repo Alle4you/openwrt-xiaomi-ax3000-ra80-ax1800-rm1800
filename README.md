@@ -75,7 +75,20 @@ the board's 1.8 V (for example a CH343 board without its voltage jumper).
 ## Downloads
 
 Images are attached to the [Releases](../../releases) page, with a
-`sha256sums` file per device.
+`sha256sums` file per device. Use the [latest release](../../releases/latest).
+
+| Release | Date | OpenWrt | Kernel | What changed |
+|---|---|---|---|---|
+| [v25.12.6-1](../../releases/tag/v25.12.6-1) | 2026-12-05 | 25.12.6, `r33311-981c978eff` | 6.12.112 | OpenWrt 25.12.6, with three backports from the OpenWrt 25.12 branch that the AX3000 needs for its wired ports on this version |
+| [v25.12.4-1](../../releases/tag/v25.12.4-1) | 2026-10-31 | 25.12.4, `r32933-4ccb782af7` | 6.12.87 | First release |
+
+A release is named after the OpenWrt version it is built from, followed by
+the revision of this repository's build for that version. Going from one
+release to the next is a normal `sysupgrade` that keeps the settings: see
+[AX3000, later upgrades](docs/ax3000-ra80/install.md#later-upgrades) and
+[AX1800, upgrading](docs/ax1800-rm1800/install.md#upgrading).
+
+The files in each release:
 
 | File | Use |
 |---|---|
