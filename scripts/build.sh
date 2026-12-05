@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds the release images for one device from a clean OpenWrt v25.12.4 tree.
+# Builds the release images for one device from a clean OpenWrt v25.12.6 tree.
 #
 # Usage: scripts/build.sh <ax3000|ax1800> [openwrt-tree]
 #
 # The tree defaults to ./openwrt next to this repository. On the first run it
-# is cloned, checked out at v25.12.4 and the patches from patches/ are applied
+# is cloned, checked out at v25.12.6 and the patches from patches/ are applied
 # with "git am". Later runs reuse it, so building the second device only
 # rebuilds the kernel and the target packages (the toolchain is shared).
 #
@@ -14,7 +14,7 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 DEVICE="${1:-}"
 TREE="${2:-$REPO/openwrt}"
-TAG=v25.12.4
+TAG=v25.12.6
 
 case "$DEVICE" in
 ax3000) TARGET=ipq50xx; PROFILE=xiaomi_ax3000 ;;
