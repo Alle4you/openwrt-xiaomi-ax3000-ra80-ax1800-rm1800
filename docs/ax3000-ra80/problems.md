@@ -17,7 +17,7 @@ topics are covered in [roaming](../roaming.md).
 | 9 | First `tftpboot` fails right after stopping U-Boot | Worked around (retry) |
 | 10 | Default Wi-Fi interfaces disabled in 25.12 | Expected behaviour, documented |
 | 11 | Reloading ath11k does not restart the Wi-Fi firmware | Open, reboot needed |
-| 12 | RAM is tight | Monitored, no OOM so far |
+| 12 | RAM is tight | Monitored for 5.6 days, 30 to 48 MB available, no OOM |
 | 13 | LuCI Status, Firewall is empty in access point mode | Expected behaviour |
 | 14 | Upgrade from the initramfs could overwrite the stock slot | Avoided by design |
 | 15 | Unconfirmed boots fall back to the other slot | Handled by `bootcount` |
@@ -164,7 +164,9 @@ The RA80 has less free memory than the Xiaomi AX1800 with the same fixes.
 The AX1800's IPQ6018 has both radios in one chip (one `ath11k_base`); the
 RA80 has two Wi-Fi chips, so two `ath11k_base` instances, each with its own
 rings. The estimate before flashing was about 60 MB available; the
-measurements came out lower.
+measurements came out lower. Most of that difference is a kernel setting, not
+memory in use: see
+[why `MemAvailable` is lower than on the AX1800](#why-memavailable-is-lower-than-on-the-ax1800).
 
 | Situation | `MemAvailable` |
 |---|---:|
@@ -172,18 +174,74 @@ measurements came out lower.
 | Installed, 1.5 min after boot, Wi-Fi off | 39.4 MB |
 | Installed, access point, both radios on, 1.5 min after boot | 36.5 MB |
 | Access point, first hours, up to 5 clients (sampled every minute) | 30.5 to 48.9 MB, no downward trend |
+| Access point in daily use, 5.6 days of samples, up to 8 clients (see the longer run below) | 30.2 to 48.3 MB |
 | Xiaomi AX1800 in its first hours, for comparison | 51.9 to 81.4 MB |
 
-Slab stayed at about 52 MB. No OOM kill, firmware crash or reboot in that
-period. Other figures from the initramfs: about 43 MB of unreclaimable slab
-and about 40 MB used outside slab, page cache and processes (DMA rings and
-driver pages). The kernel has no `/proc/slabinfo`, so a finer breakdown is
+Slab stayed at about 52 MB. No OOM kill, firmware crash or reboot in the
+first hours. Other figures from the initramfs: about 43 MB of unreclaimable
+slab and about 40 MB used outside slab, page cache and processes (DMA rings
+and driver pages). The kernel has no `/proc/slabinfo`, so a finer breakdown is
 still missing.
 
 The test unit runs as a wired access point with `dnsmasq`, `odhcpd` and the
 firewall disabled, which saves memory (no conntrack, no rule tables). Running
-it as a router with the default services has not been measured. A long-term
-memory test is still pending.
+it as a router with the default services has not been measured.
+
+### Longer run (checked on 2026-12-05)
+
+The test unit stayed in daily use as an access point. A logger on it writes
+one line of memory counters per minute to a file on flash (the logger is not
+part of the release image).
+
+- **Uptime.** One run lasted 7.4 days, from 2026-11-25 to 2026-12-02. It was
+  ended by a mains power failure, not by the router. At the check, the next
+  run was at 2.8 days.
+- **Samples.** 8,106 samples covering 5.6 days: the last 2.7 days of the long
+  run and the 2.8 days after it. `MemAvailable` stayed between 30.2 and
+  48.3 MB. It was under 35 MB in 8% of the samples and between 35 and 45 MB
+  in 91%.
+- **No growth.** At 7.2 days of uptime the slab was 52.1 MB and the memory
+  held by drivers 40 to 43 MB, with seven clients. At 2.8 days the slab was
+  51.8 MB and the drivers held 38 to 40 MB, with four clients.
+- **Current boot.** In 2.8 days the kernel logged nothing after the radios
+  came up: no OOM kill, no firmware crash, no warning. On each radio a client
+  that associated in the first minute was still associated. About 17 GB went
+  through the wired port in each direction.
+
+Not covered: the first 4.7 days of the long run had already rotated out of
+the log file, and the kernel log was only read for the current boot.
+
+### Why `MemAvailable` is lower than on the AX1800
+
+The two routers do not use very different amounts of memory. The RA80 image
+keeps OpenWrt's default `vm.min_free_kbytes=16384`; the AX1800 image sets it
+to 4096 (see its
+[sysctl file](../ax1800-rm1800/changes.md#sysctl-filesax1800etcsysctld90-ax1800conf)).
+`MemAvailable` leaves that reserve out. With 16384 the kernel subtracts
+24.6 MB (the high watermark) from the free memory, and counts the page cache
+only above 20.5 MB (the low watermark).
+
+Both units at the same moment (2026-12-05, 2.8 days of uptime, four and three
+clients):
+
+| | RA80 | AX1800 |
+|---|---:|---:|
+| `vm.min_free_kbytes` | 16384 | 4096 |
+| `MemTotal` | 184.1 MB | 181.6 MB |
+| `MemFree` | 43.2 MB | 50.9 MB |
+| `MemAvailable` | 38.2 MB | 72.1 MB |
+| Slab | 51.8 MB | 56.8 MB |
+| Memory held by drivers (outside every counter) | 41.0 MB | 27.2 MB |
+
+The second Wi-Fi chip costs about 14 MB of driver memory, and the free memory
+differs by 7.7 MB. The setting accounts for about 29 MB of the 34 MB between
+the two `MemAvailable` figures: the RA80's numbers put through the kernel's
+formula with 4096 give about 67 MB. That is a calculation, not a measurement.
+
+The reserve is not wasted. It is what the kernel keeps for allocations that
+cannot wait, such as the receive buffers of the Wi-Fi and Ethernet drivers.
+Lowering it on the RA80 has not been tried: the unit has not run out of
+memory with the default.
 
 ## 13. LuCI Status, Firewall is empty in access point mode
 
@@ -259,8 +317,13 @@ Seen on the working system, with no visible effect. Not investigated further.
 ## Still open or not verified
 
 - Physical order of the LAN ports and the WAN port.
-- Throughput tests, HE160, DFS channels, 5 GHz channels above 144.
+- Throughput tests, HE160, 5 GHz channels above 144.
+- The reaction to radar on a DFS channel: the unit runs on channel 52, and no
+  radar event has occurred (see [hardware](hardware.md#wi-fi)).
 - Routing mode (only access point mode has been used).
-- Long-term stability and memory (the unit has run for hours, not weeks).
-- An upgrade from an installed OpenWrt, and going back to stock.
+- Stability beyond a week of uptime: the longest run so far is 7.4 days, ended
+  by a power failure (see [RAM is tight](#12-ram-is-tight)).
+- Going back to stock: the procedure in [revert-to-stock](revert-to-stock.md)
+  has not been run. An upgrade from an installed OpenWrt has been
+  ([install](install.md#later-upgrades)).
 - The network LEDs and the mesh button under OpenWrt.

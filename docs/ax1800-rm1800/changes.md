@@ -180,6 +180,11 @@ Measured on the tested unit (one unit, 2026-10-30).
 - **Longer run:** about 22 hours in operation as an access point, with up to
   four clients and a per-minute memory log: no OOM, panic or reboot, lowest
   `MemAvailable` 51.8 MB, highest `invis` 44.6 MB.
+- **In daily use, checked on 2026-12-05:** 2.8 days of uptime since a mains
+  power failure. The per-minute log covered the last 49 hours, with up to
+  seven clients: lowest `MemAvailable` 58.0 MB, highest `invis` 41.5 MB, and
+  all but 7 of the 2,945 samples at 65 MB or more. The kernel logged nothing
+  after start-up: no OOM, panic or firmware crash.
 
 Possible next refinement, not done: limit the transmit descriptors the firmware
 keeps pending (`TARGET_NUM_MSDU_DESC`, 2500 per radio today), which hold EDMA

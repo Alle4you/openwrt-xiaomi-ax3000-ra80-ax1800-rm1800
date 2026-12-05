@@ -183,6 +183,9 @@ the fix.
 outside the counters reached 73.5 MB (buffers in flight). There was no OOM, and
 `MemAvailable` was back at 66 MB a minute later.
 
+In normal use the margin is much larger: 49 hours of per-minute samples in
+December 2026, with up to seven clients, never went below 58.0 MB.
+
 **Status.** Open, no failure seen. A possible refinement is limiting the
 transmit descriptors the firmware keeps pending (`TARGET_NUM_MSDU_DESC`, 2500 per
 radio), which hold EDMA buffers while frames wait. Not done.

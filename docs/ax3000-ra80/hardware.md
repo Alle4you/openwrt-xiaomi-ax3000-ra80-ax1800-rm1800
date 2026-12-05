@@ -67,9 +67,13 @@ Public spec sheet used for the CPU clock and the radio chains:
 | Stock board data file | `IPQ5018/bdwlan.b24` (`cnss2.bdf_integrated=0x24`) | `qcn6122/bdwlan.b60` (`cnss2.bdf_pci0=0x60`) |
 | Calibration in ART | offset 0x1000, 128 KiB | offset 0x26800, 128 KiB |
 | Antenna connectors | CN1 `2G_CH0`, CN2 `2G_CH1` (back, under SH4) | CN3 `5G_CH0`, CN4 `5G_CH1` (front, under SH3) |
-| Tested in OpenWrt | HE20, `AP-ENABLED` | channel 36, HE80, `AP-ENABLED` |
+| Tested in OpenWrt | HE20, `AP-ENABLED` | channels 36 and 52 (DFS), HE80, `AP-ENABLED` |
 
-HE160 and DFS channels have not been tested.
+The test unit runs on channel 52, a DFS channel. The 60 second channel
+availability check completes on every boot (`DFS-CAC-COMPLETED success=1`),
+so 5 GHz comes up about a minute after 2.4 GHz. No radar event occurred in the
+5.6 days of log that were checked, so the reaction to radar is not tested.
+HE160 has not been tested.
 
 ## Ethernet
 
