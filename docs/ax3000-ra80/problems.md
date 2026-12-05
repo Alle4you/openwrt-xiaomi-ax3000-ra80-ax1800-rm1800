@@ -1,8 +1,9 @@
 # Xiaomi AX3000 (RA80): problems found during the port
 
 Everything that went wrong or needed a workaround while porting OpenWrt
-25.12.4 to the RA80, roughly in the order it came up. Roaming and usteer
-topics are covered in [roaming](../roaming.md).
+25.12.4 to the RA80, roughly in the order it came up. Problem 21 came later,
+with the move to 25.12.6. Roaming and usteer topics are covered in
+[roaming](../roaming.md).
 
 | # | Problem | Status |
 |---|---|---|
@@ -17,7 +18,7 @@ topics are covered in [roaming](../roaming.md).
 | 9 | First `tftpboot` fails right after stopping U-Boot | Worked around (retry) |
 | 10 | Default Wi-Fi interfaces disabled in 25.12 | Expected behaviour, documented |
 | 11 | Reloading ath11k does not restart the Wi-Fi firmware | Open, reboot needed |
-| 12 | RAM is tight | Monitored for 5.6 days, 30 to 48 MB available, no OOM |
+| 12 | RAM is tight | Monitored for 5.6 days on 25.12.4, 30 to 48 MB available, no OOM |
 | 13 | LuCI Status, Firewall is empty in access point mode | Expected behaviour |
 | 14 | Upgrade from the initramfs could overwrite the stock slot | Avoided by design |
 | 15 | Unconfirmed boots fall back to the other slot | Handled by `bootcount` |
@@ -26,6 +27,7 @@ topics are covered in [roaming](../roaming.md).
 | 18 | PC loses its static address while the router reboots | Host configuration |
 | 19 | Two units on one network with the same LAN address | Configuration |
 | 20 | Harmless log messages | Not investigated |
+| 21 | Wired ports dead after moving to v25.12.6 | Fixed (three backports from the 25.12 branch) |
 
 ## 1. Serial console silent on the stock firmware
 
@@ -168,6 +170,9 @@ measurements came out lower. Most of that difference is a kernel setting, not
 memory in use: see
 [why `MemAvailable` is lower than on the AX1800](#why-memavailable-is-lower-than-on-the-ax1800).
 
+All the figures in this section were measured on 25.12.4, except the last
+subsection, [On 25.12.6](#on-25126).
+
 | Situation | `MemAvailable` |
 |---|---:|
 | Initramfs, both radios up as AP, no clients (34 MB of it is the initramfs root in RAM) | 25.7 MB |
@@ -187,7 +192,7 @@ The test unit runs as a wired access point with `dnsmasq`, `odhcpd` and the
 firewall disabled, which saves memory (no conntrack, no rule tables). Running
 it as a router with the default services has not been measured.
 
-### Longer run (checked on 2026-12-05)
+### Longer run (on 25.12.4, checked on 2026-12-05)
 
 The test unit stayed in daily use as an access point. A logger on it writes
 one line of memory counters per minute to a file on flash (the logger is not
@@ -221,8 +226,8 @@ to 4096 (see its
 24.6 MB (the high watermark) from the free memory, and counts the page cache
 only above 20.5 MB (the low watermark).
 
-Both units at the same moment (2026-12-05, 2.8 days of uptime, four and three
-clients):
+Both units at the same moment (2026-12-05, on 25.12.4, 2.8 days of uptime,
+four and three clients):
 
 | | RA80 | AX1800 |
 |---|---:|---:|
@@ -242,6 +247,12 @@ The reserve is not wasted. It is what the kernel keeps for allocations that
 cannot wait, such as the receive buffers of the Wi-Fi and Ethernet drivers.
 Lowering it on the RA80 has not been tried: the unit has not run out of
 memory with the default.
+
+### On 25.12.6
+
+The unit moved to 25.12.6 on 2026-12-05. There is no long run on this version
+yet. In its first half hour back in service `MemAvailable` read 37,292 kB with
+five clients and 42,752 kB with six, inside the range seen on 25.12.4.
 
 ## 13. LuCI Status, Firewall is empty in access point mode
 
@@ -314,6 +325,51 @@ Seen on the working system, with no visible effect. Not investigated further.
 | `mtdsplit: no squashfs found in "rootfs"` | Kernel, initramfs boot while slot A still holds the stock UBI |
 | `psci: [Firmware Bug]: failed to set PC mode: -1` | Kernel, early boot |
 
+## 21. Wired ports dead after moving to v25.12.6
+
+- **Symptom:** after a `sysupgrade` from the 25.12.4 release to a build of
+  the v25.12.6 tag with patches 0001 to 0004, the unit booted, confirmed the
+  boot and brought both radios up, but no frame crossed the wired ports. The
+  LAN port and the switch CPU port both reported link up at 1 Gb/s, the
+  transmit counter of `eth1` grew and its receive counter stayed at zero.
+  Nothing in the kernel log pointed at it. An access point depends on its
+  wired uplink, so Wi-Fi clients got no address and the unit could not be
+  reached through the cable. The diagnosis was done on the serial console.
+- **Cause:** the SoC (`dp2`, through the Uniphy) and port 6 of the QCA8337
+  are joined by a fixed SGMII link. Between Linux 6.12.87 and 6.12.112 (the
+  kernels of v25.12.4 and v25.12.6) the `qca8k` driver gained a force mode
+  for fixed links: it now sets `QCA8K_PORT_PAD_SGMII_FORCE_MODE`. Both tags
+  also carry the OpenWrt patch
+  `0751-net-dsa-qca8k-always-enable-SGMII-auto-negotiation.patch`, which
+  keeps SerDes auto-negotiation on. On v25.12.6 the switch ends up in force
+  mode with auto-negotiation still enabled, and the link stays silent.
+- **Fix:** patches 0005 to 0007, three commits made to the `openwrt-25.12`
+  branch after the tag, cherry-picked unchanged (see
+  [changes](changes.md#switch-link-backports-patches-0005-to-0007)).
+
+Switch registers read over MDIO after a boot of each image:
+
+| Image | `PORT0_PAD_CTRL` (0x004) | `PWS` (0x010) | Wired ports |
+|---|---|---|---|
+| v25.12.6 tag, patches 0001 to 0004 | `0x00000008` (force mode) | `0x00261320` (auto-negotiation on) | dead |
+| the same plus patch 0005 | `0x00000008` | `0x002613a0` (auto-negotiation off) | dead |
+| the same plus patches 0005 to 0007 | `0x00000008` | `0x002613a0` | working |
+
+- With patch 0005 alone these two registers are already the same as in the
+  working image, and the link is still dead after a boot. The rest of the
+  fix is on the SoC side (patches 0006 and 0007); those two were not tried
+  separately.
+- On a running system with dead ports, putting the two registers by hand in
+  the state with force mode off and auto-negotiation on (what the 6.12.87
+  driver with patch 0751 sets up, going by its source) brought the link back
+  at once, both times it was tried. The setting is lost on reboot.
+- With the three patches the wired ports worked after the `sysupgrade`, after
+  a `reboot` and after a power cycle. One unit was tested.
+- The AX1800 has no QCA8337 and was not affected: it ran the same v25.12.6
+  build with patches 0001 to 0004 without this problem.
+- The upstream fix is not specific to the RA80. No other IPQ5018 board was
+  tested here.
+
 ## Still open or not verified
 
 - Physical order of the LAN ports and the WAN port.
@@ -321,8 +377,9 @@ Seen on the working system, with no visible effect. Not investigated further.
 - The reaction to radar on a DFS channel: the unit runs on channel 52, and no
   radar event has occurred (see [hardware](hardware.md#wi-fi)).
 - Routing mode (only access point mode has been used).
-- Stability beyond a week of uptime: the longest run so far is 7.4 days, ended
-  by a power failure (see [RAM is tight](#12-ram-is-tight)).
+- Stability beyond a week of uptime: the longest run so far is 7.4 days, on
+  25.12.4, ended by a power failure (see [RAM is tight](#12-ram-is-tight)).
+  There is no long run on 25.12.6 yet.
 - Going back to stock: the procedure in [revert-to-stock](revert-to-stock.md)
   has not been run. An upgrade from an installed OpenWrt has been
   ([install](install.md#later-upgrades)).

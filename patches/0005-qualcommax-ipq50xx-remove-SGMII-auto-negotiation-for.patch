@@ -1,0 +1,63 @@
+From fb8adba8ce957b637567e853d7d9f6ebe5eb6697 Mon Sep 17 00:00:00 2001
+From: George Moussalem <george.moussalem@outlook.com>
+Date: Wed, 21 Oct 2026 08:45:17 +0400
+Subject: [PATCH 5/7] qualcommax: ipq50xx: remove SGMII auto-negotiation for
+ fixed links
+
+Force mode is required to support fixed links between the SoC's MAC and
+the qca8k switch. With upstream support for force mode in the qca8k DSA
+driver, remove the workaround patch that always enables SGMII
+auto-negotiation.
+
+This is a partial backport of the following commit in main:
+commit 3608c705e1c0 ("qualcommax: ipq50xx: Add force mode support for qca8k switch")
+
+Link: https://github.com/openwrt/openwrt/commit/3608c705e1c019baa5bbdd40e7c0e35a6c78b7a6
+Signed-off-by: George Moussalem <george.moussalem@outlook.com>
+Link: https://github.com/openwrt/openwrt/pull/26014
+Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
+(cherry picked from commit 083819440e29272381e2ab0ffef09862344631ff)
+---
+ ...always-enable-SGMII-auto-negotiation.patch | 30 -------------------
+ 1 file changed, 30 deletions(-)
+ delete mode 100644 target/linux/qualcommax/patches-6.12/0751-net-dsa-qca8k-always-enable-SGMII-auto-negotiation.patch
+
+diff --git a/target/linux/qualcommax/patches-6.12/0751-net-dsa-qca8k-always-enable-SGMII-auto-negotiation.patch b/target/linux/qualcommax/patches-6.12/0751-net-dsa-qca8k-always-enable-SGMII-auto-negotiation.patch
+deleted file mode 100644
+index 48f35508ac..0000000000
+--- a/target/linux/qualcommax/patches-6.12/0751-net-dsa-qca8k-always-enable-SGMII-auto-negotiation.patch
++++ /dev/null
+@@ -1,30 +0,0 @@
+-From d7a41a3ab6b8e3a3158997cda13f1fe28a37268c Mon Sep 17 00:00:00 2001
+-From: Ziyang Huang <hzyitc@outlook.com>
+-Date: Sun, 8 Sep 2024 16:40:12 +0800
+-Subject: [PATCH] net: dsa: qca8k: always enable SGMII auto-negotiation
+-
+-fixed-link can't work well without this
+-
+-Signed-off-by: Ziyang Huang <hzyitc@outlook.com>
+----
+- drivers/net/dsa/qca/qca8k-8xxx.c | 9 ++++-----
+- 1 file changed, 4 insertions(+), 5 deletions(-)
+-
+---- a/drivers/net/dsa/qca/qca8k-8xxx.c
+-+++ b/drivers/net/dsa/qca/qca8k-8xxx.c
+-@@ -1557,11 +1557,10 @@ static int qca8k_pcs_config(struct phyli
+- 		return -EINVAL;
+- 	}
+- 
+--	/* Enable/disable SerDes auto-negotiation as necessary */
+--	val = neg_mode == PHYLINK_PCS_NEG_INBAND_ENABLED ?
+--		0 : QCA8K_PWS_SERDES_AEN_DIS;
+--
+--	ret = qca8k_rmw(priv, QCA8K_REG_PWS, QCA8K_PWS_SERDES_AEN_DIS, val);
+-+	/* Enable SerDes auto-negotiation always.
+-+	 * So fixed-link can work.
+-+	 */
+-+	ret = qca8k_rmw(priv, QCA8K_REG_PWS, QCA8K_PWS_SERDES_AEN_DIS, 0);
+- 	if (ret)
+- 		return ret;
+- 
+-- 
+2.43.0
+

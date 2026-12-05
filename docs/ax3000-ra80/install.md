@@ -351,6 +351,13 @@ kept settings were unchanged and both radios came up. Afterwards the data area
 of all 288 blocks of slot B (`rootfs_1`, the stock firmware) was identical to
 the backup taken before the installation.
 
+Tested again on 2026-12-05, with settings kept each time: from the 25.12.4
+release to a 25.12.6 build, then twice between 25.12.6 builds. Every upgrade
+wrote slot A and `bootcount` confirmed each boot. The first two builds had
+dead wired ports ([problem 21](problems.md#21-wired-ports-dead-after-moving-to-v25126)); with the
+third, which has patches 0005 to 0007, the unit answered on the cable again
+about a minute after the upgrade started.
+
 ## Packages
 
 The images are custom builds. Kernel module packages (`kmod-*`) from the

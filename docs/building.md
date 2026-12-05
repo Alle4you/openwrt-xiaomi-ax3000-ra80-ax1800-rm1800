@@ -29,10 +29,10 @@ scripts/build.sh ax1800      # Xiaomi AX1800 (RM1800)
 What the script does:
 
 1. clones OpenWrt into `./openwrt` (or the directory given as the second
-   argument), checks out `v25.12.4` and applies [`patches/`](../patches) with
+   argument), checks out `v25.12.6` and applies [`patches/`](../patches) with
    `git am`; on later runs it only checks that the patches are there;
 2. copies [`configs/feeds.conf`](../configs/feeds.conf) (feeds pinned to the
-   revisions used for 25.12.4) and installs the feeds;
+   revisions used for 25.12.6) and installs the feeds;
 3. copies the files overlay ([`files/common`](../files/common) and, for the
    AX1800, [`files/ax1800`](../files/ax1800)) and the device's
    `configs/<device>.diffconfig`, then runs `make defconfig`;
@@ -49,10 +49,20 @@ What the script does:
 | `0002-mac80211-ath11k-add-low-memory-RX-profile-for-FW-mem.patch` | this repository | smaller ath11k RX rings and no page-fragment RX buffers in FW memory mode 2 (both devices) |
 | `0003-qualcommax-ipq60xx-xiaomi-ax1800-use-the-256-MB-memo.patch` | this repository | AX1800 memory layout matching the stock firmware |
 | `0004-qualcommax-ipq50xx-add-support-for-Xiaomi-AX3000-RA8.patch` | this repository | AX3000 (RA80) support |
+| `0005-qualcommax-ipq50xx-remove-SGMII-auto-negotiation-for.patch` | George Moussalem (OpenWrt) | backport: drops the OpenWrt patch that kept SGMII auto-negotiation always on in the `qca8k` switch driver |
+| `0006-qca-ssdk-update-to-Git-HEAD-2026-06-04.patch` | Robert Marko (OpenWrt) | backport: `qca-ssdk` 2026-06-04, which resets the IPQ5018 Uniphy with a soft reset again on fixed links |
+| `0007-qualcommax-ipq50xx-ess-switch-Remove-AHB-reset-quirk.patch` | George Moussalem (OpenWrt) | backport: removes the Uniphy AHB reset from the IPQ5018 switch node |
 
-They apply on top of OpenWrt `v25.12.4`. For a different OpenWrt version,
-expect to rebase them, especially patch 0002, which touches the ath11k
-driver.
+They apply on top of OpenWrt `v25.12.6`.
+
+Patches 0005 to 0007 are unchanged cherry-picks of commits made to the
+`openwrt-25.12` branch after the v25.12.6 tag. Without them the wired ports
+of the AX3000 do not work on v25.12.6 (see
+[problem 21](ax3000-ra80/problems.md#21-wired-ports-dead-after-moving-to-v25126)). Drop them when moving to
+an OpenWrt release that already has those commits.
+
+For a different OpenWrt version, expect to rebase the other four, especially
+patch 0002, which touches the ath11k driver.
 
 ## The files overlay
 

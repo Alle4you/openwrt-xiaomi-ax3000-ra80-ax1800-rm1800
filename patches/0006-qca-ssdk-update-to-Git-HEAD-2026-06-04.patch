@@ -1,0 +1,35 @@
+From 02ab443b759521b75edf6a1a234a0ea1b08ea007 Mon Sep 17 00:00:00 2001
+From: Robert Marko <robimarko@gmail.com>
+Date: Thu, 4 Jun 2026 22:20:53 +0200
+Subject: [PATCH 6/7] qca-ssdk: update to Git HEAD (2026-06-04)
+
+c3bf07a66f7e make: honor SOURCE_DATE_EPOCH in BUILD_DATE
+bb4f3f0b947e Revert "MP: fix uniphy reset in phy to phy link scenario"
+
+Signed-off-by: Robert Marko <robimarko@gmail.com>
+(cherry picked from commit 15fb4966a55efd9c4eb08da849d8c8af3a43adf0)
+(cherry picked from commit e0c2fe231e4099a21dc31fdd87d5562c0c28008a)
+---
+ package/kernel/qca-ssdk/Makefile | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/package/kernel/qca-ssdk/Makefile b/package/kernel/qca-ssdk/Makefile
+index a5588d5032..c82fab7ef0 100644
+--- a/package/kernel/qca-ssdk/Makefile
++++ b/package/kernel/qca-ssdk/Makefile
+@@ -5,9 +5,9 @@ PKG_RELEASE:=1
+ 
+ PKG_SOURCE_URL:=https://github.com/openwrt/qca-ssdk.git
+ PKG_SOURCE_PROTO:=git
+-PKG_SOURCE_DATE:=2025-05-30
+-PKG_SOURCE_VERSION:=446db12b1fd3bca2e61e45cb01c4ad52cfddd95b
+-PKG_MIRROR_HASH:=d7bf3b83b08c61801e3ee3fe6d18da19c8c774e87f94c494c01f80b52d279589
++PKG_SOURCE_DATE:=2026-06-04
++PKG_SOURCE_VERSION:=bb4f3f0b947ebfce51c78a8d39f57c7c758521c9
++PKG_MIRROR_HASH:=da990d2956db471071568fd6c7c9193b075f9a1e87e5ae5ac8729cc4dba9dc24
+ 
+ PKG_FLAGS:=nonshared
+ PKG_BUILD_PARALLEL:=1
+-- 
+2.43.0
+

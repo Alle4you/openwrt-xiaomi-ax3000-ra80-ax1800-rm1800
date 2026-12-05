@@ -1,0 +1,43 @@
+From 2cfb4db00a84a1086495ec80368490ca9c7ad7b9 Mon Sep 17 00:00:00 2001
+From: George Moussalem <george.moussalem@outlook.com>
+Date: Thu, 4 Jun 2026 09:51:33 +0400
+Subject: [PATCH 7/7] qualcommax: ipq50xx: ess-switch: Remove AHB reset quirk
+
+The AHB reset quirk was added to the ESS switch driver to work around an
+issue a fixed link wasn't setup properly. However, this workaround is no
+longer needed as the actual issue was in the QCA8K DSA switch driver on
+the other end which has been fixed.
+
+This reverts commit 273bd3463c74 ("qualcommax: ipq50xx: prepare for UNIPHY reset fix")
+
+Signed-off-by: George Moussalem <george.moussalem@outlook.com>
+Link: https://github.com/openwrt/openwrt/pull/23654
+Signed-off-by: Robert Marko <robimarko@gmail.com>
+(cherry picked from commit 921266a51bb4619c7d6cb6830b5a064f3b4fdd88)
+Link: https://github.com/openwrt/openwrt/pull/26014
+Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
+(cherry picked from commit f3f5c2e54bf432b444e36b1a77077ff476361825)
+---
+ .../qualcommax/files/arch/arm64/boot/dts/qcom/ipq5018-ess.dtsi  | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq5018-ess.dtsi b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq5018-ess.dtsi
+index 384d7e36f5..a42b7bbeaa 100644
+--- a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq5018-ess.dtsi
++++ b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq5018-ess.dtsi
+@@ -59,12 +59,10 @@
+ 			resets = <&gcc GCC_GMAC0_BCR>,
+ 				 <&gcc GCC_GMAC1_BCR>,
+ 				 <&gcc GCC_UNIPHY_BCR>,
+-				 <&gcc GCC_UNIPHY_AHB_ARES>,
+ 				 <&gcc GCC_UNIPHY_SOFT_RESET>;
+ 			reset-names = "gmac0_bcr_rst",
+ 				      "gmac1_bcr_rst",
+ 				      "uniphy_bcr_rst",
+-				      "uniphy1_ahb_rst",
+ 				      "uniphy1_soft_rst";
+ 
+ 			status = "disabled";
+-- 
+2.43.0
+
