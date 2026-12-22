@@ -1,0 +1,45 @@
+From 80fbf1b53e4df27f5fd68eff1c00c7caa5596d7b Mon Sep 17 00:00:00 2001
+From: Alle4you <56454046+Alle4you@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 18:49:43 -0300
+Subject: [PATCH 6/6] qualcommax: ipq50xx: xiaomi ax3000: do not force 8-bit
+ ECC
+
+The RA80 ships with more than one SPI NAND. The GigaDevice GD5F1GQ5REYIG
+has 128 bytes of OOB, and U-Boot and the stock firmware use 8-bit ECC on
+it. Other units have an ESMT F50D1G41LB with 64 bytes of OOB, where the
+QPIC controller only has room for 4-bit ECC: with the fixed 8-bit
+setting the pages cannot be read.
+
+Drop the fixed values. The driver now picks the strength from the OOB
+size: 8 bits on the GigaDevice chip, as before, and 4 bits on the ESMT
+one.
+
+Link: https://github.com/Alle4you/openwrt-xiaomi-ax3000-ra80-ax1800-rm1800/issues/5
+Signed-off-by: Alle4you <56454046+Alle4you@users.noreply.github.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ .../files/arch/arm64/boot/dts/qcom/ipq5018-ax3000.dts      | 7 +++----
+ 1 file changed, 3 insertions(+), 4 deletions(-)
+
+diff --git a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq5018-ax3000.dts b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq5018-ax3000.dts
+index fd94e85895..3bfb34c8bc 100644
+--- a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq5018-ax3000.dts
++++ b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq5018-ax3000.dts
+@@ -126,11 +126,10 @@
+ 		reg = <0>;
+ 		nand-ecc-engine = <&qpic_nand>;
+ 		nand-bus-width = <8>;
+-		/* Xiaomi's bootloader and the stock firmware use 8-bit ECC,
+-		 * above the 4-bit minimum required by the chip.
++		/* No fixed ECC strength: units ship with different NAND chips.
++		 * The driver picks the one the bootloader uses from the OOB
++		 * size: 8 bits with 128 bytes, 4 bits with 64 bytes.
+ 		 */
+-		nand-ecc-strength = <8>;
+-		nand-ecc-step-size = <512>;
+ 
+ 		/* Same table as the bootloader (SMEM): the stock firmware stays in
+ 		 * one slot (rootfs/rootfs_1) and OpenWrt goes in the other one.
+-- 
+2.53.0
+

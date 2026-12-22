@@ -1,0 +1,182 @@
+From 8fca9cbd90864c30873709e913072536f61c3e2f Mon Sep 17 00:00:00 2001
+From: Ziyang Huang <hzyitc@outlook.com>
+Date: Sun, 16 Aug 2026 09:54:22 +0000
+Subject: [PATCH 5/6] qualcommax: ipq50xx: correct default ECC settings
+
+Instand of using the ECC provided by the flash chip, QPIC handles ECC by
+itself. So the ECC capabilities of the flash chip is useless.
+
+The max ECC capabilities of QPIC depends on the page size (include OOB).
+For ECC4, it needs 64B OOB space. For ECC8, it needs 80B OOB space. Use
+the max capabilities as the default value.
+
+Signed-off-by: Ziyang Huang <hzyitc@outlook.com>
+Link: https://github.com/openwrt/openwrt/pull/24763
+Signed-off-by: Robert Marko <robimarko@gmail.com>
+(cherry picked from commit 32a7931017f1734f762de5a758c79240a73e63c5)
+[partial backport to 25.12: the driver patches only, moved to
+ patches-6.12 and otherwise unchanged. The device tree changes of the
+ other boards are left out, so do not use this tree for them.]
+Signed-off-by: Alle4you <56454046+Alle4you@users.noreply.github.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ ...nand-reject-when-no-enough-OOB-space.patch | 36 ++++++++++++++
+ ...-spi-qpic-snand-default-to-4-bit-ECC.patch | 46 -----------------
+ ...nd-pick-default-ECC-settings-based-o.patch | 49 +++++++++++++++++++
+ 3 files changed, 85 insertions(+), 46 deletions(-)
+ create mode 100644 target/linux/qualcommax/patches-6.12/0091-v7.4-spi-spi-qpic-snand-reject-when-no-enough-OOB-space.patch
+ delete mode 100644 target/linux/qualcommax/patches-6.12/0401-spi-spi-qpic-snand-default-to-4-bit-ECC.patch
+ create mode 100644 target/linux/qualcommax/patches-6.12/0422-spi-spi-qpic-snand-pick-default-ECC-settings-based-o.patch
+
+diff --git a/target/linux/qualcommax/patches-6.12/0091-v7.4-spi-spi-qpic-snand-reject-when-no-enough-OOB-space.patch b/target/linux/qualcommax/patches-6.12/0091-v7.4-spi-spi-qpic-snand-reject-when-no-enough-OOB-space.patch
+new file mode 100644
+index 0000000000..68db4f6001
+--- /dev/null
++++ b/target/linux/qualcommax/patches-6.12/0091-v7.4-spi-spi-qpic-snand-reject-when-no-enough-OOB-space.patch
+@@ -0,0 +1,36 @@
++From 2a252105e03411e9a5fed78ad4a99e3b6dc98afd Mon Sep 17 00:00:00 2001
++From: Ziyang Huang <hzyitc@outlook.com>
++Date: Mon, 17 Aug 2026 23:15:02 +0800
++Subject: [PATCH 1/1] spi: spi-qpic-snand: reject when no enough OOB space
++
++Print a clear error when the flash doesn't have enough space, instand of
++return -EBADMSG silently in read or write functions.
++
++ECC4 requires 64B OOB space.
++ECC8 requires 80B OOB space.
++
++Signed-off-by: Ziyang Huang <hzyitc@outlook.com>
++Link: https://patch.msgid.link/SEYPR01MB5882463D860A9670617D5834C9A72@SEYPR01MB5882.apcprd01.prod.exchangelabs.com
++Signed-off-by: Mark Brown <broonie@kernel.org>
++---
++ drivers/spi/spi-qpic-snand.c | 9 +++++++++
++ 1 file changed, 9 insertions(+)
++
++--- a/drivers/spi/spi-qpic-snand.c
+++++ b/drivers/spi/spi-qpic-snand.c
++@@ -324,6 +324,15 @@ static int qcom_spi_ecc_init_ctx_pipelin
++ 	ecc_cfg->cw_size = ecc_cfg->cw_data + ecc_cfg->bytes;
++ 	bad_block_byte = mtd->writesize - ecc_cfg->cw_size * (cwperpage - 1) + 1;
++ 
+++	if ((ecc_cfg->cw_size * cwperpage) > (mtd->writesize + mtd->oobsize)) {
+++		dev_err(snandc->dev,
+++			"Current ECC settings require %d bytes, but the flash only has %d+%d bytes.\n",
+++			(ecc_cfg->cw_size * cwperpage), mtd->writesize,
+++			mtd->oobsize);
+++		ret = -EINVAL;
+++		goto err_free_ecc_cfg;
+++	}
+++
++ 	mtd_set_ooblayout(mtd, &qcom_spi_ooblayout);
++ 
++ 	/*
+diff --git a/target/linux/qualcommax/patches-6.12/0401-spi-spi-qpic-snand-default-to-4-bit-ECC.patch b/target/linux/qualcommax/patches-6.12/0401-spi-spi-qpic-snand-default-to-4-bit-ECC.patch
+deleted file mode 100644
+index 156d4118c7..0000000000
+--- a/target/linux/qualcommax/patches-6.12/0401-spi-spi-qpic-snand-default-to-4-bit-ECC.patch
++++ /dev/null
+@@ -1,46 +0,0 @@
+-From 2e1ab53e8fcf708db51f560f7846802d406ee57d Mon Sep 17 00:00:00 2001
+-From: George Moussalem <george.moussalem@outlook.com>
+-Date: Thu, 15 May 2025 22:47:43 +0200
+-Subject: [PATCH] spi: spi-qpic-snand: default to 4-bit ECC
+-
+-There are NAND IC-s that define 1-bit ECC as the minimal strength,
+-however that is unsupported by QPIC-SNAND as it only supports 4 or 8 bit
+-ECC.
+-
+-Since most of these chips also support 4-bit ECC just fine, instead of
+-erroring out if 1-bit ECC is requested lets instead default to 4-bit ECC.
+-
+-Fixes: 01b72ce61e8f ("qualcommax: ipq50xx: remove ECC user config from board files")
+-Signed-off-by: George Moussalem <george.moussalem@outlook.com>
+-Signed-off-by: Robert Marko <robimarko@gmail.com>
+----
+- drivers/spi/spi-qpic-snand.c | 18 ++++++++++++++++++
+- 1 file changed, 18 insertions(+)
+-
+---- a/drivers/spi/spi-qpic-snand.c
+-+++ b/drivers/spi/spi-qpic-snand.c
+-@@ -304,6 +304,24 @@ static int qcom_spi_ecc_init_ctx_pipelin
+- 		ecc_cfg->spare_bytes = 2;
+- 		break;
+- 
+-+	case 1:
+-+	case 2:
+-+		/*
+-+		 * Many chips have set a minimum ECC strength requirement
+-+		 * lower than 4-bits but also support higher strength, so
+-+		 * check if ecc_cfg was set by chip reqs and try 4-bits.
+-+		 */
+-+		if (reqs->strength) {
+-+			dev_warn(snandc->dev,
+-+			         "ECC strength requirement of %u-bit(s) is unsupported, trying 4-bits\n",
+-+			         reqs->strength);
+-+			ecc_cfg->ecc_mode = ECC_MODE_4BIT;
+-+			ecc_cfg->ecc_bytes_hw = 7;
+-+			ecc_cfg->spare_bytes = 4;
+-+			break;
+-+		} else
+-+			fallthrough;
+-+
+- 	default:
+- 		dev_err(snandc->dev,
+- 			"only 4 or 8 bits ECC strength is supported\n");
+diff --git a/target/linux/qualcommax/patches-6.12/0422-spi-spi-qpic-snand-pick-default-ECC-settings-based-o.patch b/target/linux/qualcommax/patches-6.12/0422-spi-spi-qpic-snand-pick-default-ECC-settings-based-o.patch
+new file mode 100644
+index 0000000000..e4525f8ad8
+--- /dev/null
++++ b/target/linux/qualcommax/patches-6.12/0422-spi-spi-qpic-snand-pick-default-ECC-settings-based-o.patch
+@@ -0,0 +1,49 @@
++From dc914bd5c192bc8d747bdbc67a0404b211112755 Mon Sep 17 00:00:00 2001
++From: Ziyang Huang <hzyitc@outlook.com>
++Date: Sun, 16 Aug 2026 17:47:07 +0800
++Subject: [PATCH] spi: spi-qpic-snand: pick default ECC settings based on
++ OOB size
++
++Instand of using the ECC provided by the flash chip, QPIC handles ECC by
++itself. So the ECC capabilities of the flash chip is useless.
++
++The max ECC capabilities of QPIC depends on the page size (include OOB).
++For ECC4, it needs 64B OOB space. For ECC8, it needs 80B OOB space. Use
++the max capabilities as the default value.
++
++Signed-off-by: Ziyang Huang <hzyitc@outlook.com>
++---
++ drivers/spi/spi-qpic-snand.c | 12 +++++++-----
++ 1 file changed, 7 insertions(+), 5 deletions(-)
++
++--- a/drivers/spi/spi-qpic-snand.c
+++++ b/drivers/spi/spi-qpic-snand.c
++@@ -249,7 +249,6 @@ static const struct mtd_ooblayout_ops qc
++ static int qcom_spi_ecc_init_ctx_pipelined(struct nand_device *nand)
++ {
++ 	struct qcom_nand_controller *snandc = nand_to_qcom_snand(nand);
++-	struct nand_ecc_props *reqs = &nand->ecc.requirements;
++ 	struct nand_ecc_props *user = &nand->ecc.user_conf;
++ 	struct nand_ecc_props *conf = &nand->ecc.ctx.conf;
++ 	struct mtd_info *mtd = nanddev_to_mtd(nand);
++@@ -266,13 +265,16 @@ static int qcom_spi_ecc_init_ctx_pipelin
++ 	if (user->step_size && user->strength) {
++ 		ecc_cfg->step_size = user->step_size;
++ 		ecc_cfg->strength = user->strength;
++-	} else if (reqs->step_size && reqs->strength) {
++-		ecc_cfg->step_size = reqs->step_size;
++-		ecc_cfg->strength = reqs->strength;
++ 	} else {
++ 		/* use defaults */
++ 		ecc_cfg->step_size = NANDC_STEP_SIZE;
++-		ecc_cfg->strength = 4;
+++		if (mtd->oobsize < 64) {
+++			ret = -EOPNOTSUPP;
+++			goto err_free_ecc_cfg;
+++		} else if (mtd->oobsize < 80)
+++			ecc_cfg->strength = 4;
+++		else
+++			ecc_cfg->strength = 8;
++ 	}
++ 
++ 	if (ecc_cfg->step_size != NANDC_STEP_SIZE) {
+-- 
+2.53.0
+
