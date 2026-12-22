@@ -13,16 +13,33 @@ other with 802.11k/v/r and `usteer`, replacing Xiaomi's proprietary mesh.
 
 > [!CAUTION]
 > **Running v25.12.4-1 or v25.12.6-1? Please upgrade to
-> [v25.12.7-1](../../releases/latest).** The web server in those releases has a
+> [v25.12.7-1](../../releases/latest).** OpenWrt's web server, `uhttpd`, had a
 > critical flaw: anyone who can reach the router's web interface, which
 > includes every device on your LAN and Wi-Fi, may be able to run commands on
 > it as root, without a password
 > ([GHSA-788h-w5m4-j5xv](https://github.com/openwrt/uhttpd/security/advisories/GHSA-788h-w5m4-j5xv)).
+> The flaw is in OpenWrt itself, not in this repository's patches: it affects
+> every OpenWrt release that ships `uhttpd-mod-ubus`, which the LuCI web
+> interface uses. OpenWrt fixed it in 25.12.7, and v25.12.7-1 has that fix.
+>
 > The upgrade is a normal `sysupgrade` that keeps your settings
 > ([AX3000](docs/ax3000-ra80/install.md#later-upgrades),
 > [AX1800](docs/ax1800-rm1800/install.md#upgrading)). If you cannot upgrade
 > now, turn the web interface off over SSH:
 > `service uhttpd stop; service uhttpd disable`.
+
+> [!IMPORTANT]
+> **AX3000 (RA80): not every unit has the same NAND chip.** The test unit has a
+> GigaDevice chip that uses 8-bit ECC. At least one other unit has an ESMT
+> F50D1G41LB, which uses 4-bit ECC
+> ([issue #5](https://github.com/Alle4you/openwrt-xiaomi-ax3000-ra80-ax1800-rm1800/issues/5)).
+> v25.12.4-1 and v25.12.6-1 always use 8 bits, so do not flash them on a unit
+> with the ESMT chip. From v25.12.7-1 on, the driver picks 4 or 8 bits to suit
+> the chip. The reporter of issue #5 has read the ESMT chip without errors using
+> the same driver patches on OpenWrt's main branch, but these images have not
+> been tested on it yet: boot the initramfs and do
+> [the checks](docs/ax3000-ra80/install.md#8-check-the-initramfs) before you
+> write anything. Details: [NAND ECC](docs/ax3000-ra80/changes.md#nand-ecc).
 
 > **Status: experimental.** Each port was tested on one unit. Both units run
 > the release images from this repository as access points, and both were
@@ -60,8 +77,7 @@ RA80 (sold as "Xiaomi Mesh System AX3000"), but it was not tested.
 
 The RA80 itself exists with different parts inside. These images are for units
 with the QCA8337 switch; at least one other version has a different switch and
-partition table. Units with an ESMT NAND chip need v25.12.7-1 or later, and that
-case has not been tested on hardware yet. See
+partition table. See
 [RA80 variants](docs/ax3000-ra80/hardware.md#ra80-variants) before you flash.
 
 Details for each device, including partition tables, memory maps and U-Boot:

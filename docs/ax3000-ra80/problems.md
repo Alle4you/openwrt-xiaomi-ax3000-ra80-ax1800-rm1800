@@ -399,8 +399,10 @@ Switch registers read over MDIO after a boot of each image:
   [changes](changes.md#nand-ecc)).
 - **Tested (v25.12.7-1):** only the 8-bit case. On the test unit the driver
   picked 8 bits by itself, and 20 of the 22 partitions were read in full without
-  an ECC failure and with the same checksums as on 25.12.6. The 4-bit case has
-  not been run on hardware.
+  an ECC failure and with the same checksums as on 25.12.6. These images have
+  not been run on a unit with 4-bit ECC. The reporter of issue 5 has read the
+  ESMT chip without errors with the same driver patches on OpenWrt's main
+  branch, booted from RAM.
 
 ## Still open or not verified
 
