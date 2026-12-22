@@ -1,14 +1,13 @@
-# Xiaomi AX3000 (RA80): changes to OpenWrt v25.12.6
+# Xiaomi AX3000 (RA80): changes to OpenWrt v25.12.7
 
-Everything the RA80 needs on top of OpenWrt v25.12.6 is in two patches of
-this repository, three backports from the OpenWrt 25.12 branch and the
-release overlay:
+Everything the RA80 needs on top of OpenWrt v25.12.7 is in three patches of
+this repository, one backport from OpenWrt `main` and the release overlay:
 
 | Source | Content |
 |---|---|
 | [`patches/0004-qualcommax-ipq50xx-add-support-for-Xiaomi-AX3000-RA8.patch`](../../patches/0004-qualcommax-ipq50xx-add-support-for-Xiaomi-AX3000-RA8.patch) | Device support: device tree, image recipe, network and LED setup, calibration data, boot confirmation, upgrade, U-Boot environment, Wi-Fi board files |
 | [`patches/0002-mac80211-ath11k-add-low-memory-RX-profile-for-FW-mem.patch`](../../patches/0002-mac80211-ath11k-add-low-memory-RX-profile-for-FW-mem.patch) | ath11k low-memory RX profile, shared with the AX1800. Active on the RA80 because both radios use FW memory mode 2 |
-| `patches/0005` to `patches/0007` | Backports from the `openwrt-25.12` branch: without them the link between the SoC and the QCA8337 passes no frames on v25.12.6. See [Switch link backports](#switch-link-backports-patches-0005-to-0007) |
+| `patches/0005` and `patches/0006` | NAND ECC: the driver picks the strength from the OOB size of the chip (backport), and the device tree no longer forces 8 bits. See [NAND ECC](#nand-ecc) |
 | `files/common/`, `configs/ax3000.diffconfig` | First-boot defaults and package selection of the release image |
 
 Patches 0001 and 0003 only touch the AX1800 (ipq60xx) and do not affect this
@@ -47,20 +46,33 @@ same line is used by the PZ-L8; `swiotlb=1` is also on the stock command line.
 
 ### NAND ECC
 
-```
-nand-ecc-strength = <8>;
-nand-ecc-step-size = <512>;
-```
+The device tree sets **no ECC strength**. Since patches 0005 and 0006 the
+driver of the QPIC controller picks it from the size of the chip's spare area
+(OOB):
 
-The GD5F1GQ5 only requires 4-bit ECC, and that is what OpenWrt chooses by
-default. Xiaomi's U-Boot and the stock firmware use **8-bit** ECC
-(U-Boot prints `ECC:8-bit`). With the QPIC controller the position of the data
-inside a page depends on the ECC strength, so with 4 bits only the first 512
-bytes of each page came out right: every read of the ART and UBI returned
-`-EBADMSG`, the MAC addresses were random and the calibration data was
-garbage. Worse, an image written with 4-bit ECC would not be readable by
-U-Boot. With the value fixed at 8, U-Boot boots the UBI written by
-sysupgrade. Details in [problems](problems.md#4-nand-read-with-4-bit-ecc).
+| OOB of the chip | ECC per 512 bytes | Seen on the RA80 with |
+|---|---|---|
+| 128 bytes | 8 bits | GigaDevice GD5F1GQ5REYIG (the test unit) |
+| 64 bytes | 4 bits | ESMT F50D1G41LB ([issue 5](https://github.com/Alle4you/openwrt-xiaomi-ax3000-ra80-ax1800-rm1800/issues/5)) |
+
+The strength has to be the one Xiaomi's U-Boot uses on that chip (U-Boot prints
+it at power on, for example `ECC:8-bit`), because with the QPIC controller the
+position of the data inside a page depends on it. With the wrong one the ART
+and UBI cannot be read, and U-Boot could not read an image written by OpenWrt.
+
+- **8 bits do not fit in 64 bytes of OOB.** On a 2 KiB page the controller
+  needs 80 bytes of OOB for 8 bits and 64 bytes for 4 bits.
+- **The strength the chip asks for is not a guide.** The GD5F1GQ5 asks for
+  4 bits, and plain OpenWrt 25.12 uses that, but U-Boot and the stock firmware
+  use 8.
+
+Patch 0005 is a partial backport of OpenWrt commit
+[`32a7931017f1`](https://github.com/openwrt/openwrt/commit/32a7931017f1734f762de5a758c79240a73e63c5):
+its two driver patches, unchanged. Patch 0006 removes `nand-ecc-strength = <8>`
+and `nand-ecc-step-size = <512>`, which patch 0004 adds. The releases up to
+v25.12.6-1 had those two lines and only suit units with 128 bytes of OOB. The
+history is in problems [4](problems.md#4-nand-read-with-4-bit-ecc) and
+[22](problems.md#22-fixed-8-bit-ecc-on-units-with-an-esmt-nand).
 
 ### Partitions and MAC addresses
 
@@ -340,26 +352,24 @@ On the RA80 both radios select mode 2, so the profile applies to both
 `ath11k_base` instances. No OOM was seen in the first hours as an access
 point; see [problems](problems.md#12-ram-is-tight).
 
-## Switch link backports (patches 0005 to 0007)
+## Switch link backports (v25.12.6-1 only)
 
 The SoC reaches the QCA8337 over a fixed SGMII link (see
-[Switch and Ethernet](#switch-and-ethernet)). On v25.12.6 that link passes no
-frames, so the wired ports are dead
-([problem 21](problems.md#21-wired-ports-dead-after-moving-to-v25126)). The fix was made in the
-`openwrt-25.12` branch after the tag. These patches are its three commits,
-cherry-picked without changes:
+[Switch and Ethernet](#switch-and-ethernet)). On OpenWrt v25.12.6 that link
+passed no frames, so the wired ports were dead
+([problem 21](problems.md#21-wired-ports-dead-after-moving-to-v25126)). The
+release v25.12.6-1 carried the fix as patches 0005 to 0007, three commits of
+the `openwrt-25.12` branch, cherry-picked without changes. OpenWrt v25.12.7
+includes the three, so this repository no longer has those patches:
 
-| Patch | Commit in `openwrt-25.12` | What it changes |
-|---|---|---|
-| 0005 | `083819440e29` | Deletes `target/linux/qualcommax/patches-6.12/0751-net-dsa-qca8k-always-enable-SGMII-auto-negotiation.patch`. Without it, the `qca8k` driver turns SerDes auto-negotiation off on a fixed link, as the unpatched kernel driver does |
-| 0006 | `e0c2fe231e40` | `package/kernel/qca-ssdk` from 2025-05-30 to 2026-06-04. The new version reverts "MP: fix uniphy reset in phy to phy link scenario": the Uniphy of the port gets a soft reset again, instead of the AHB reset that was used on fixed links. It also takes the build date from `SOURCE_DATE_EPOCH` |
-| 0007 | `f3f5c2e54bf4` | Removes the `uniphy1_ahb_rst` reset from the switch node in `ipq5018-ess.dtsi` |
+| Commit in `openwrt-25.12` | What it changes |
+|---|---|
+| `083819440e29` | Deletes `target/linux/qualcommax/patches-6.12/0751-net-dsa-qca8k-always-enable-SGMII-auto-negotiation.patch`. Without it, the `qca8k` driver turns SerDes auto-negotiation off on a fixed link, as the unpatched kernel driver does |
+| `e0c2fe231e40` | `package/kernel/qca-ssdk` from 2025-05-30 to 2026-06-04. The new version reverts "MP: fix uniphy reset in phy to phy link scenario": the Uniphy of the port gets a soft reset again, instead of the AHB reset that was used on fixed links. It also takes the build date from `SOURCE_DATE_EPOCH` |
+| `f3f5c2e54bf4` | Removes the `uniphy1_ahb_rst` reset from the switch node in `ipq5018-ess.dtsi` |
 
-The commit messages of 0005 and 0007 link to the upstream pull request,
+The upstream pull request is
 [openwrt/openwrt#26014](https://github.com/openwrt/openwrt/pull/26014).
-
-The three patches can be dropped when the build moves to an OpenWrt release
-that already has these commits.
 
 ## Release overlay and configuration
 

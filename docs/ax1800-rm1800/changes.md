@@ -1,6 +1,6 @@
 # What the AX1800 (RM1800) image contains and why
 
-The image is OpenWrt v25.12.6 (`r33311-981c978eff`, kernel 6.12.112, target
+The image is OpenWrt v25.12.7 (`r33553-be3d18fc70`, kernel 6.12.122, target
 `qualcommax/ipq60xx`, profile `xiaomi_ax1800`) with the three patches from
 [`patches/`](../../patches/) listed below, a small file overlay and a build
 configuration.
@@ -12,13 +12,10 @@ Feed revisions are pinned in [`configs/feeds.conf`](../../configs/feeds.conf).
 | `0002-mac80211-ath11k-add-low-memory-RX-profile-for-FW-mem.patch` | this repository | smaller, non-pinning RX buffers in ath11k for FW memory mode 2 |
 | `0003-qualcommax-ipq60xx-xiaomi-ax1800-use-the-256-MB-memo.patch` | this repository | the stock 256 MB memory layout |
 
-The build script applies all seven patches to the tree. Patch 0004 is the
-AX3000 port. Patches 0005 to 0007 are backports that fix the link between the
-SoC and the QCA8337 switch of the AX3000
-([details](../ax3000-ra80/changes.md#switch-link-backports-patches-0005-to-0007)). The AX1800 has no
-QCA8337 and its kernel does not build the `qca8k` driver. The only trace of
-those backports in this image is the newer `qca-ssdk` (2026-06-04), whose
-changes are in the IPQ5018 code and in the build date string.
+The build script applies all six patches to the tree. Patches 0004 to 0006 are
+for the AX3000: the port itself, and the ECC strength of its SPI NAND
+([details](../ax3000-ra80/changes.md#nand-ecc)). They do not change this image:
+the AX1800 has a parallel NAND, which uses another driver.
 
 ## Patch 0001: the base port
 
@@ -164,8 +161,8 @@ reserves them right after its 40 MB region. The full map is in
 ## Results
 
 Measured on the tested unit (one unit, on 25.12.4, on 2026-10-30 unless
-another date is given). There is no long run on 25.12.6 yet: the unit moved
-to it on 2026-12-05.
+another date is given). There is no long run on 25.12.7 yet: the unit moved
+to it on 2026-12-22.
 
 | | Before (base port) | After (0002 + 0003) |
 |---|---:|---:|
@@ -196,6 +193,10 @@ to it on 2026-12-05.
   seven clients: lowest `MemAvailable` 58.0 MB, highest `invis` 41.5 MB, and
   all but 7 of the 2,945 samples at 65 MB or more. The kernel logged nothing
   after start-up: no OOM, panic or firmware crash.
+- **In daily use on 25.12.6, checked on 2026-12-22:** 9.0 days of uptime, until
+  both access points stopped in the same minute, which looks like a power
+  failure. The per-minute log covered the last 2.6 days (3,762 samples): lowest
+  `MemAvailable` 59.0 MB, no OOM.
 
 Possible next refinement, not done: limit the transmit descriptors the firmware
 keeps pending (`TARGET_NUM_MSDU_DESC`, 2500 per radio today), which hold EDMA

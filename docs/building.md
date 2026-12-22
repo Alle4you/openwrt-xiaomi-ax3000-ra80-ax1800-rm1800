@@ -29,10 +29,10 @@ scripts/build.sh ax1800      # Xiaomi AX1800 (RM1800)
 What the script does:
 
 1. clones OpenWrt into `./openwrt` (or the directory given as the second
-   argument), checks out `v25.12.6` and applies [`patches/`](../patches) with
+   argument), checks out `v25.12.7` and applies [`patches/`](../patches) with
    `git am`; on later runs it only checks that the patches are there;
 2. copies [`configs/feeds.conf`](../configs/feeds.conf) (feeds pinned to the
-   revisions used for 25.12.6) and installs the feeds;
+   revisions used for 25.12.7) and installs the feeds;
 3. copies the files overlay ([`files/common`](../files/common) and, for the
    AX1800, [`files/ax1800`](../files/ax1800)) and the device's
    `configs/<device>.diffconfig`, then runs `make defconfig`;
@@ -49,19 +49,23 @@ What the script does:
 | `0002-mac80211-ath11k-add-low-memory-RX-profile-for-FW-mem.patch` | this repository | smaller ath11k RX rings and no page-fragment RX buffers in FW memory mode 2 (both devices) |
 | `0003-qualcommax-ipq60xx-xiaomi-ax1800-use-the-256-MB-memo.patch` | this repository | AX1800 memory layout matching the stock firmware |
 | `0004-qualcommax-ipq50xx-add-support-for-Xiaomi-AX3000-RA8.patch` | this repository | AX3000 (RA80) support |
-| `0005-qualcommax-ipq50xx-remove-SGMII-auto-negotiation-for.patch` | George Moussalem (OpenWrt) | backport: drops the OpenWrt patch that kept SGMII auto-negotiation always on in the `qca8k` switch driver |
-| `0006-qca-ssdk-update-to-Git-HEAD-2026-06-04.patch` | Robert Marko (OpenWrt) | backport: `qca-ssdk` 2026-06-04, which resets the IPQ5018 Uniphy with a soft reset again on fixed links |
-| `0007-qualcommax-ipq50xx-ess-switch-Remove-AHB-reset-quirk.patch` | George Moussalem (OpenWrt) | backport: removes the Uniphy AHB reset from the IPQ5018 switch node |
+| `0005-qualcommax-ipq50xx-correct-default-ECC-settings.patch` | Ziyang Huang (OpenWrt) | partial backport from OpenWrt `main`: the SPI NAND controller driver picks the ECC strength from the OOB size of the chip |
+| `0006-qualcommax-ipq50xx-xiaomi-ax3000-do-not-force-8-bit-.patch` | this repository | AX3000: drops the fixed 8-bit ECC from the device tree, so that units with a 64-byte OOB chip can work too |
 
-They apply on top of OpenWrt `v25.12.6`.
+They apply on top of OpenWrt `v25.12.7`.
 
-Patches 0005 to 0007 are unchanged cherry-picks of commits made to the
-`openwrt-25.12` branch after the v25.12.6 tag. Without them the wired ports
-of the AX3000 do not work on v25.12.6 (see
-[problem 21](ax3000-ra80/problems.md#21-wired-ports-dead-after-moving-to-v25126)). Drop them when moving to
-an OpenWrt release that already has those commits.
+Patch 0005 carries the two driver patches of OpenWrt commit
+[`32a7931017f1`](https://github.com/openwrt/openwrt/commit/32a7931017f1734f762de5a758c79240a73e63c5)
+([pull request 24763](https://github.com/openwrt/openwrt/pull/24763)),
+unchanged, for the 6.12 kernel. The upstream commit also edits the device trees
+of other ipq50xx boards; that part is left out. **Do not use this tree to build
+images for other ipq50xx boards**: some of them depend on it. Drop patch 0005
+when moving to an OpenWrt release that has that commit.
 
-For a different OpenWrt version, expect to rebase the other four, especially
+The release v25.12.6-1 had three other backports as 0005 to 0007, for the
+switch link of the AX3000. OpenWrt v25.12.7 already includes them.
+
+For a different OpenWrt version, expect to rebase the others, especially
 patch 0002, which touches the ath11k driver.
 
 ## The files overlay

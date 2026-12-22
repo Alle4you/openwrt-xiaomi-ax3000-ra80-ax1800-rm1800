@@ -241,7 +241,8 @@ ls /sys/class/ieee80211                              # phy0  phy1
 ```
 
 `Invalid MAC` or `Bad message` means the NAND is being read with the wrong
-ECC settings, and `Assertion` means the Wi-Fi firmware rejected the board or
+ECC settings (see [problem 22](problems.md#22-fixed-8-bit-ecc-on-units-with-an-esmt-nand)),
+and `Assertion` means the Wi-Fi firmware rejected the board or
 calibration data (see [problems](problems.md)). Do not flash in that case.
 
 The initramfs keeps its whole root filesystem in RAM (about 34 MB). With both
@@ -357,6 +358,12 @@ wrote slot A and `bootcount` confirmed each boot. The first two builds had
 dead wired ports ([problem 21](problems.md#21-wired-ports-dead-after-moving-to-v25126)); with the
 third, which has patches 0005 to 0007, the unit answered on the cable again
 about a minute after the upgrade started.
+
+And on 2026-12-22, from the 25.12.6 release to the 25.12.7 release image,
+settings kept, after that version's initramfs had been checked from RAM. It
+came back from slot A, `bootcount` confirmed the boot, both radios came up and
+all four ports linked at 1 Gb/s. The checksums of 20 of the 22 partitions
+(all except `0:appsblenv` and slot A) were the same before and after.
 
 ## Packages
 

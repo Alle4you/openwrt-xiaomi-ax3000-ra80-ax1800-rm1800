@@ -1,6 +1,6 @@
 # OpenWrt for Xiaomi AX3000 (RA80) and Xiaomi AX1800 (RM1800)
 
-OpenWrt 25.12.6 images, source patches and full documentation for two Xiaomi
+OpenWrt 25.12.7 images, source patches and full documentation for two Xiaomi
 tower routers that are not supported by upstream OpenWrt:
 
 - **Xiaomi AX3000, model RA80** (Qualcomm IPQ5000 + QCN6102), a new port.
@@ -10,6 +10,19 @@ tower routers that are not supported by upstream OpenWrt:
 
 Both run as plain OpenWrt access points and can roam clients between each
 other with 802.11k/v/r and `usteer`, replacing Xiaomi's proprietary mesh.
+
+> [!CAUTION]
+> **Running v25.12.4-1 or v25.12.6-1? Please upgrade to
+> [v25.12.7-1](../../releases/latest).** The web server in those releases has a
+> critical flaw: anyone who can reach the router's web interface, which
+> includes every device on your LAN and Wi-Fi, may be able to run commands on
+> it as root, without a password
+> ([GHSA-788h-w5m4-j5xv](https://github.com/openwrt/uhttpd/security/advisories/GHSA-788h-w5m4-j5xv)).
+> The upgrade is a normal `sysupgrade` that keeps your settings
+> ([AX3000](docs/ax3000-ra80/install.md#later-upgrades),
+> [AX1800](docs/ax1800-rm1800/install.md#upgrading)). If you cannot upgrade
+> now, turn the web interface off over SSH:
+> `service uhttpd stop; service uhttpd disable`.
 
 > **Status: experimental.** Each port was tested on one unit. Both units run
 > the release images from this repository as access points, and both were
@@ -45,6 +58,12 @@ Only these model codes were tested. The Xiaomi AX3000T, the Redmi AX3000
 images on them. The RA82 is reported to be the international version of the
 RA80 (sold as "Xiaomi Mesh System AX3000"), but it was not tested.
 
+The RA80 itself exists with different parts inside. These images are for units
+with the QCA8337 switch; at least one other version has a different switch and
+partition table. Units with an ESMT NAND chip need v25.12.7-1 or later, and that
+case has not been tested on hardware yet. See
+[RA80 variants](docs/ax3000-ra80/hardware.md#ra80-variants) before you flash.
+
 Details for each device, including partition tables, memory maps and U-Boot:
 
 - AX3000 (RA80): [hardware](docs/ax3000-ra80/hardware.md),
@@ -79,6 +98,7 @@ Images are attached to the [Releases](../../releases) page, with a
 
 | Release | Date | OpenWrt | Kernel | What changed |
 |---|---|---|---|---|
+| [v25.12.7-1](../../releases/tag/v25.12.7-1) | 2026-12-22 | 25.12.7, `r33553-be3d18fc70` | 6.12.122 | OpenWrt 25.12.7, which fixes a critical flaw in the web server ([GHSA-788h-w5m4-j5xv](https://github.com/openwrt/uhttpd/security/advisories/GHSA-788h-w5m4-j5xv)); on the AX3000 the NAND ECC strength follows the chip instead of being fixed at 8 bits |
 | [v25.12.6-1](../../releases/tag/v25.12.6-1) | 2026-12-05 | 25.12.6, `r33311-981c978eff` | 6.12.112 | OpenWrt 25.12.6, with three backports from the OpenWrt 25.12 branch that the AX3000 needs for its wired ports on this version |
 | [v25.12.4-1](../../releases/tag/v25.12.4-1) | 2026-10-31 | 25.12.4, `r32933-4ccb782af7` | 6.12.87 | First release |
 
@@ -101,7 +121,7 @@ The files in each release:
 
 What is in the images:
 
-- OpenWrt 25.12.6 with the patches in [`patches/`](patches);
+- OpenWrt 25.12.7 with the patches in [`patches/`](patches);
 - LuCI, `wpad-mbedtls` (802.11k/v/r), `usteer` with its LuCI page, `relayd`;
 - LAN at **192.168.31.1/24** (the same address as the stock firmware), DHCP
   server on;
@@ -119,9 +139,10 @@ story, with the logs.
 
 **AX3000 (RA80)**, new port based on the CMCC PZ-L8 (same platform):
 
-- the NAND needs **8-bit ECC**; with the 4-bit default every read fails
-  (`EBADMSG`), the MACs come out random and the flashed image would not be
-  readable by the stock U-Boot;
+- the NAND must be read with the **same ECC strength as the stock U-Boot**,
+  8 bits or 4 bits depending on the chip in the unit; with the wrong one the
+  reads fail (`EBADMSG`), the MACs come out random and U-Boot could not read
+  the flashed image;
 - both radios crashed the Wi-Fi firmware (`phyrf_bdf.c:605`) with the stock
   board files; clearing **one byte (0x45c)** in them fixes it
   ([`scripts/bd-patch.py`](scripts/bd-patch.py));
@@ -147,7 +168,7 @@ scripts/build.sh ax3000
 scripts/build.sh ax1800
 ```
 
-The script clones OpenWrt v25.12.6, applies the patches, uses pinned feeds and
+The script clones OpenWrt v25.12.7, applies the patches, uses pinned feeds and
 leaves the images in `out/<device>/`. See [docs/building.md](docs/building.md).
 
 ## Credits

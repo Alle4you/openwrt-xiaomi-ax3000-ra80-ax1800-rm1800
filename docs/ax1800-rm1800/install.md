@@ -29,7 +29,7 @@ in slot B:
 
 | Item | Value |
 |---|---|
-| OpenWrt | 25.12.6 with patches 0001 (base port), 0002 and 0003 (memory fix), see [changes.md](changes.md) |
+| OpenWrt | 25.12.7 with patches 0001 (base port), 0002 and 0003 (memory fix), see [changes.md](changes.md) |
 | LAN | `192.168.31.1/24`, ports `lan1`-`lan3`, OpenWrt's default DHCP server enabled |
 | WAN | port `wan`, DHCP client (OpenWrt default) |
 | root password | **none**: set one at first login |
@@ -339,6 +339,9 @@ Tested again on 2026-12-05, with settings kept each time: from the 25.12.4
 release to a 25.12.6 build, then from that build to the 25.12.6 release
 image. Both times the unit came back in under a minute from slot B,
 `bootcount` confirmed the boot and both radios came up.
+
+And on 2026-12-22, from the 25.12.6 release to the 25.12.7 release image, with
+the same result.
 
 **Never run `sysupgrade` from the initramfs.** A TFTP-booted initramfs has no
 `ubi.mtd=` argument, so `platform.sh` falls back to `flag_boot_rootfs` from the

@@ -105,9 +105,9 @@ tried:**
 
 Caveats:
 
-- OpenWrt must use the same 8-bit ECC as U-Boot, or U-Boot cannot read what
-  it writes. This build does (confirmed by booting the sysupgrade image from
-  U-Boot); a build with the 4-bit default does not.
+- OpenWrt must use the same ECC strength as U-Boot (8-bit on the test unit), or
+  U-Boot cannot read what it writes. This build does (confirmed by booting the
+  sysupgrade image from U-Boot). See [NAND ECC](changes.md#nand-ecc).
 - Only write a dump back to the partition it was read from, and only a dump
   from the same unit.
 - Do not write `0:ART`, `bdata`, the U-Boot partitions or the boot chain

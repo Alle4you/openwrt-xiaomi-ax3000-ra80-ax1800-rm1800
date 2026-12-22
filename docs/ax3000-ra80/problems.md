@@ -2,7 +2,8 @@
 
 Everything that went wrong or needed a workaround while porting OpenWrt
 25.12.4 to the RA80, roughly in the order it came up. Problem 21 came later,
-with the move to 25.12.6. Roaming and usteer topics are covered in
+with the move to 25.12.6, and problem 22 from a report by another RA80 owner.
+Roaming and usteer topics are covered in
 [roaming](../roaming.md).
 
 | # | Problem | Status |
@@ -10,7 +11,7 @@ with the move to 25.12.6. Roaming and usteer topics are covered in
 | 1 | Serial console silent on the stock firmware | Worked around (xmir-patcher) |
 | 2 | Wrong pins on the first wiring attempts | Solved, pinout documented |
 | 3 | Stock SSH disappears on reboot; empty host key | Worked around (serial console) |
-| 4 | NAND read with 4-bit ECC | Fixed in the device tree |
+| 4 | NAND read with 4-bit ECC | Fixed (now by the driver, see 22) |
 | 5 | "Failed to find NVMEM device" at boot | Fixed (uboot-envtools) |
 | 6 | Wi-Fi firmware assert in `phyrf_bdf.c:605` | Fixed (board data byte 0x45c) |
 | 7 | Writing MAC addresses into the calibration data | Fixed (extract only) |
@@ -27,7 +28,8 @@ with the move to 25.12.6. Roaming and usteer topics are covered in
 | 18 | PC loses its static address while the router reboots | Host configuration |
 | 19 | Two units on one network with the same LAN address | Configuration |
 | 20 | Harmless log messages | Not investigated |
-| 21 | Wired ports dead after moving to v25.12.6 | Fixed (three backports from the 25.12 branch) |
+| 21 | Wired ports dead after moving to v25.12.6 | Fixed (included in OpenWrt v25.12.7) |
+| 22 | Fixed 8-bit ECC on units with an ESMT NAND | Fixed in the driver and the device tree; not tested here on such a unit |
 
 ## 1. Serial console silent on the stock firmware
 
@@ -83,6 +85,8 @@ with the move to 25.12.6. Roaming and usteer topics are covered in
   TFTP boot does not attach UBI, and `fw_setenv` had no configuration yet.
 - **Fix:** `nand-ecc-strength = <8>` and `nand-ecc-step-size = <512>` in the
   device tree. Confirmed when U-Boot booted the UBI written by sysupgrade.
+  Those two lines were wrong for RA80 units with another NAND chip and were
+  replaced later: see [problem 22](#22-fixed-8-bit-ecc-on-units-with-an-esmt-nand).
 
 ## 5. "Failed to find NVMEM device" at boot
 
@@ -250,9 +254,12 @@ memory with the default.
 
 ### On 25.12.6
 
-The unit moved to 25.12.6 on 2026-12-05. There is no long run on this version
-yet. In its first half hour back in service `MemAvailable` read 37,292 kB with
-five clients and 42,752 kB with six, inside the range seen on 25.12.4.
+The unit ran 25.12.6 from 2026-12-05 to 2026-12-22. In its first half hour back
+in service `MemAvailable` read 37,292 kB with five clients and 42,752 kB with
+six, inside the range seen on 25.12.4. The per-minute log covered the last 1.7
+days (2,443 samples): lowest 33,672 kB, median 43,024 kB, no OOM. The longest
+run in that log is 2.0 days, ended by what looks like a power failure (the
+other access point stopped in the same minute).
 
 ## 13. LuCI Status, Firewall is empty in access point mode
 
@@ -343,9 +350,10 @@ Seen on the working system, with no visible effect. Not investigated further.
   `0751-net-dsa-qca8k-always-enable-SGMII-auto-negotiation.patch`, which
   keeps SerDes auto-negotiation on. On v25.12.6 the switch ends up in force
   mode with auto-negotiation still enabled, and the link stays silent.
-- **Fix:** patches 0005 to 0007, three commits made to the `openwrt-25.12`
-  branch after the tag, cherry-picked unchanged (see
-  [changes](changes.md#switch-link-backports-patches-0005-to-0007)).
+- **Fix:** three commits made to the `openwrt-25.12` branch after the tag. The
+  release v25.12.6-1 carried them unchanged as patches 0005 to 0007 (the
+  numbers used below); OpenWrt v25.12.7 includes them (see
+  [changes](changes.md#switch-link-backports-v25126-1-only)).
 
 Switch registers read over MDIO after a boot of each image:
 
@@ -370,6 +378,30 @@ Switch registers read over MDIO after a boot of each image:
 - The upstream fix is not specific to the RA80. No other IPQ5018 board was
   tested here.
 
+## 22. Fixed 8-bit ECC on units with an ESMT NAND
+
+- **Report:** [issue 5](https://github.com/Alle4you/openwrt-xiaomi-ax3000-ra80-ax1800-rm1800/issues/5)
+  describes an RA80 with an ESMT F50D1G41LB, which has 64 bytes of OOB, and
+  4-bit ECC. The test unit of this repository has a GigaDevice chip with 128
+  bytes of OOB and 8-bit ECC.
+- **Cause:** the releases up to v25.12.6-1 force 8-bit ECC in the device tree
+  (the fix of [problem 4](#4-nand-read-with-4-bit-ecc)). The QPIC controller
+  needs 80 bytes of OOB per 2 KiB page for that. On a chip with 64 bytes, every
+  read is expected to fail with `EBADMSG`. This was not reproduced here (no such
+  unit); the same setting on the same kind of chip did exactly that on the
+  Xiaomi AX6000
+  ([openwrt/openwrt#26022](https://github.com/openwrt/openwrt/issues/26022)).
+- **If you have such a unit:** do not flash v25.12.4-1 or v25.12.6-1. The check
+  in [step 8 of the install guide](install.md#8-check-the-initramfs), done
+  before anything is written, shows the errors.
+- **Fix:** patches 0005 and 0006. The driver picks 8 bits or 4 bits from the
+  OOB size, and the device tree no longer sets a strength (see
+  [changes](changes.md#nand-ecc)).
+- **Tested (v25.12.7-1):** only the 8-bit case. On the test unit the driver
+  picked 8 bits by itself, and 20 of the 22 partitions were read in full without
+  an ECC failure and with the same checksums as on 25.12.6. The 4-bit case has
+  not been run on hardware.
+
 ## Still open or not verified
 
 - Physical order of the LAN ports and the WAN port.
@@ -379,7 +411,7 @@ Switch registers read over MDIO after a boot of each image:
 - Routing mode (only access point mode has been used).
 - Stability beyond a week of uptime: the longest run so far is 7.4 days, on
   25.12.4, ended by a power failure (see [RAM is tight](#12-ram-is-tight)).
-  There is no long run on 25.12.6 yet.
+  There is no long run on 25.12.7 yet: the unit moved to it on 2026-12-22.
 - Going back to stock: the procedure in [revert-to-stock](revert-to-stock.md)
   has not been run. An upgrade from an installed OpenWrt has been
   ([install](install.md#later-upgrades)).

@@ -41,6 +41,35 @@ removing the shields.
 Public spec sheet used for the CPU clock and the radio chains:
 [TechInfoDepot: Xiaomi Mi Router AX3000 (RA80)](https://techinfodepot.shoutwiki.com/wiki/Xiaomi_Mi_Router_AX3000_(RA80)).
 
+## RA80 variants
+
+Other owners describe RA80 units with different parts. Only the first column
+was seen here.
+
+| | Test unit | ESMT NAND | "V2" |
+|---|---|---|---|
+| NAND | GigaDevice GD5F1GQ5REYIG | ESMT F50D1G41LB | Winbond W25N01GWZEIG |
+| OOB / ECC | 128 bytes / 8-bit | 64 bytes / 4-bit | not known here |
+| Switch | QCA8337 | QCA8337 | Motorcomm YT9215S |
+| Firmware slots | 36 MiB each | not stated | 30 MiB each |
+| `machid` | `8040000` | not stated | `8040002` |
+| These images | tested | v25.12.7-1 or later; not tested here | **not supported** (no driver for its switch) |
+| Source | this repository | [issue 5](https://github.com/Alle4you/openwrt-xiaomi-ax3000-ra80-ax1800-rm1800/issues/5) | [Ricardo339/xiaomi-ra80-openwrt](https://github.com/Ricardo339/xiaomi-ra80-openwrt) |
+
+How to tell them apart, on the serial console:
+
+- U-Boot prints the NAND at power on. On the test unit:
+
+  ```
+  Serial Nand Device Found With ID : 0xc8 0x41
+  Serial NAND device Manufacturer:GD5F1GQ5REYIG
+  Device Size:256 MiB, Page size:2048, Spare Size:128, ECC:8-bit
+  ```
+
+- `printenv machid` at the U-Boot prompt shows the board ID.
+
+The rest of this page describes the test unit.
+
 ## NAND
 
 | Item | Value |
@@ -50,7 +79,7 @@ Public spec sheet used for the CPU clock and the radio chains:
 | Erase block | 128 KiB |
 | Page / OOB | 2048 bytes / 128 bytes (U-Boot reduces the usable OOB to 80 bytes) |
 | Controller | Qualcomm QPIC, GPIO 4 to 7 (data), 8 (CS), 9 (clock) |
-| ECC | **8-bit**, 512-byte steps, as used by U-Boot and the stock firmware. The chip only requires 4-bit, which is what OpenWrt picks by default. See [changes](changes.md#nand-ecc) and [problems](problems.md) |
+| ECC | **8-bit**, 512-byte steps, as used by U-Boot and the stock firmware. The chip only requires 4-bit. See [changes](changes.md#nand-ecc) and [problems](problems.md) |
 | UBI geometry | PEB 128 KiB, LEB 126976 bytes, minimum I/O 2048 bytes, VID header at 2048, data at 4096 |
 
 ## Wi-Fi
@@ -308,9 +337,9 @@ Memory available in use is covered in [problems](problems.md).
 
 | Component | Stock | OpenWrt |
 |---|---|---|
-| Firmware | Xiaomi 1.0.58, region CN | OpenWrt 25.12.6 |
+| Firmware | Xiaomi 1.0.58, region CN | OpenWrt 25.12.7 |
 | Bootloader | U-Boot 2016.01 (Jul 15 2021) | Same, not replaced |
-| Kernel | Linux 4.4.60, 32-bit ARMv7 | Linux 6.12.112, AArch64 |
-| Wi-Fi driver | Qualcomm proprietary (cnss2, qca-wifi) | ath11k, mac80211 backports from Linux 6.18.55 |
+| Kernel | Linux 4.4.60, 32-bit ARMv7 | Linux 6.12.122, AArch64 |
+| Wi-Fi driver | Qualcomm proprietary (cnss2, qca-wifi) | ath11k, mac80211 backports from Linux 6.18.67 |
 | WLAN firmware | `WLAN.HK.2.5.r4-00683`, `fw_version 0x2503ffff`, built 2023-03-07 | `WLAN.HK.2.7.0.1-01744-QCAHKSWPL_SILICONZ-1`, `fw_version 0x270206d0`, built 2022-08-04 |
 | Board data files | `bdwlan.b24` and `bdwlan.b60`, byte 0x45c = 0x03 | The same files with byte 0x45c = 0x00, packed as `board-2.bin` |
