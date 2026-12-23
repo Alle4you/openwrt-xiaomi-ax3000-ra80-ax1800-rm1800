@@ -205,11 +205,12 @@ The documentation does not agree with the code: the base port's commit message
 and docs say `sysupgrade` writes the "alternate" slot, and the bench notes
 assumed the same. The code writes the current slot.
 
-**Fix.** From an installed OpenWrt, `sysupgrade` is safe: it rewrites slot B,
-which was confirmed on 2026-10-30 by comparing slot A with the backup after an
-upgrade (see [install.md](install.md#upgrading)).
-From the initramfs, never run `sysupgrade`; write the slot with `ubiformat` as
-in [install.md](install.md#5-write-openwrt-to-slot-b).
+**Fix.** [Check the running slot](install.md#upgrading) before upgrading an
+installed OpenWrt. On the tested unit, OpenWrt ran from slot B, so
+`sysupgrade` rewrote mtd13. A comparison with the backup on 2026-10-30
+confirmed that the stock firmware in slot A was intact.
+From the initramfs, never run `sysupgrade`. Use `ubiformat` as described in
+[step 5](install.md#5-write-openwrt-to-slot-b).
 
 ## 11. hostapd rejects `bss_transition`
 

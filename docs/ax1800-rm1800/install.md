@@ -1,5 +1,8 @@
 # Installing OpenWrt on the Xiaomi AX1800 (RM1800)
 
+Already running this project's OpenWrt from flash? Go straight to
+[Upgrading](#upgrading) to check which partition will be rewritten.
+
 This is the procedure that was used on the tested unit. The project is
 experimental: one unit, running as an access point since 2026-10-29 and stable
 since the memory fix of 2026-10-30. Flashing unofficial firmware can brick the
@@ -110,6 +113,22 @@ Also keep `nvram show` (or `fw_printenv` later). Treat the backup as private: it
 contains MAC addresses, the serial number and values from the U-Boot
 environment.
 
+### Check the stock slot
+
+While still running the Xiaomi firmware, check which slot it booted from.
+Both installation methods in [step 5](#5-write-openwrt-to-slot-b) erase mtd13.
+The expected results for the tested layout are shown in the comments.
+
+```sh
+grep -E '^mtd1[23]:' /proc/mtd                  # mtd12 "rootfs" and mtd13 "rootfs_1"
+tr ' ' '\n' < /proc/cmdline | grep '^ubi\.mtd=' # ubi.mtd=rootfs
+nvram show | grep '^flag_boot_rootfs='          # flag_boot_rootfs=0
+```
+
+**Stop if the results differ or are missing.** If Xiaomi boots from
+`rootfs_1` (slot B), writing mtd13 would erase the firmware you want to
+keep. Installing OpenWrt in slot A has not been tested on this unit.
+
 ## 3. Prepare the TFTP server
 
 Give the computer's wired interface the static address `192.168.31.100/24` and
@@ -164,6 +183,11 @@ panic 18 seconds after boot. If you see that, the image does not contain this
 repository's changes.
 
 ## 5. Write OpenWrt to slot B
+
+> [!WARNING]
+> Proceed only if you [confirmed that Xiaomi boots from slot A](#check-the-stock-slot)
+> before starting the install. If OpenWrt is already installed, follow
+> [Upgrading](#upgrading) instead.
 
 On the tested unit the stock firmware boots from slot A (`rootfs`, mtd12), so
 OpenWrt goes into slot B (`rootfs_1`, mtd13) and slot A keeps the stock firmware
@@ -226,12 +250,6 @@ nvram set flag_ota_reboot=0
 nvram set flag_try_sys2_failed=0
 nvram commit && reboot
 ```
-
-Before writing, make sure the stock firmware is not running from slot B on your
-unit: `grep -E '^mtd1[23]:' /proc/mtd` must show `rootfs` and `rootfs_1`, and
-`flag_boot_rootfs` (in `nvram show`) must be `0`. These checks were not part of
-the recorded procedure. If your stock firmware runs from slot B, the roles are
-swapped (write mtd12 and set the flags to `0`); that case was not tested.
 
 ## 6. First boot checks
 
@@ -312,19 +330,93 @@ management address (see [../roaming.md](../roaming.md)).
 
 ## Upgrading
 
-From an installed OpenWrt, `sysupgrade` is safe:
+**On the AX1800, `sysupgrade` rewrites the slot running OpenWrt.** With the
+layout used in this guide, it updates **mtd13** and leaves the Xiaomi firmware
+on **mtd12** untouched. You do not need to switch slots or change U-Boot flags.
+
+| Slot | NAND partition | Boot argument when active | In the tested installation |
+|---|---|---|---|
+| A | mtd12 (`rootfs`) | `ubi.mtd=rootfs` | Xiaomi firmware, left untouched |
+| B | mtd13 (`rootfs_1`) | `ubi.mtd=rootfs_1` | OpenWrt, rewritten on upgrade |
+
+> [!WARNING]
+> **Never run `sysupgrade` from the AX1800 initramfs.** A TFTP boot lacks
+> `ubi.mtd=`, so the upgrade script falls back to the U-Boot flag
+> [`flag_boot_rootfs`](hardware.md#boot-slots-and-environment-flags) and can
+> overwrite the Xiaomi firmware. For a first install from RAM, use
+> `ubiformat` as described in [step 5](#5-write-openwrt-to-slot-b).
+
+### Check the running slot
+
+Connect over Ethernet and run these read-only checks over SSH. LuCI can stay
+disabled. A normal upgrade does not require a serial console, but recovery
+after a failed flash may require a [1.8 V adapter](hardware.md#serial-console).
 
 ```sh
-grep -o 'ubi.mtd=[^ ]*' /proc/cmdline     # must print ubi.mtd=rootfs_1
-sysupgrade -v /tmp/openwrt-qualcommax-ipq60xx-xiaomi_ax1800-squashfs-sysupgrade.bin
+cat /tmp/sysinfo/board_name                     # xiaomi,ax1800
+grep -E '^mtd1[23]:' /proc/mtd                  # mtd12 "rootfs" and mtd13 "rootfs_1"
+tr ' ' '\n' < /proc/cmdline | grep '^ubi\.mtd=' # ubi.mtd=rootfs_1
+cat /sys/class/ubi/ubi0/mtd_num                 # 13
 ```
 
-How it works (`/lib/upgrade/platform.sh` from the base port): it takes the slot
-from the `ubi.mtd=` argument on the kernel command line and writes the image to
-**that same slot**, the one the system booted from. On the tested unit that is
-`ubi.mtd=rootfs_1`, so slot B is rewritten and the stock firmware in slot A is
-not touched. (The base port's commit message and documentation say "alternate
-slot"; the code writes the current one. See [problems.md](problems.md).)
+Both names appear in `/proc/mtd` regardless of which slot booted.
+`/lib/upgrade/platform.sh` reads `ubi.mtd=` to choose the target. The last
+command independently confirms that `ubi0` is attached to mtd13.
+
+**Stop if any result is missing or differs from the comments.** For example,
+`ubi.mtd=rootfs` selects **mtd12** for writing. This procedure covers only
+the tested [slot B layout](hardware.md#nand-partitions).
+
+### Verify the image
+
+Keep a backup off the router. Download the AX1800 `sysupgrade.bin` and
+`sha256sums-ax1800` from the [same release](../../README.md#downloads).
+On your computer, replace `192.168.31.1` with the router's current address.
+
+```sh
+F=openwrt-qualcommax-ipq60xx-xiaomi_ax1800-squashfs-sysupgrade.bin
+grep -F "$F" sha256sums-ax1800
+ssh root@192.168.31.1 'cat > /tmp/sysupgrade.bin' < "$F"
+```
+
+On the router, calculate the uploaded file's SHA-256 hash and test image
+compatibility without writing to flash.
+
+```sh
+sha256sum /tmp/sysupgrade.bin
+sysupgrade -T /tmp/sysupgrade.bin && echo "Image accepted"
+```
+
+**Stop unless the two SHA-256 hashes match and you see `Image accepted`.**
+Never force a failed check with `-F`.
+
+### Upgrade and confirm the boot
+
+Wait until power is stable and the router is running reliably. This block
+checks the board and slot again before writing. `sysupgrade` keeps settings
+by default. SSH will disconnect as the router upgrades and reboots.
+
+```sh
+if [ "$(cat /tmp/sysinfo/board_name)" = xiaomi,ax1800 ] &&
+   grep -q '^mtd12: .*"rootfs"$' /proc/mtd &&
+   grep -q '^mtd13: .*"rootfs_1"$' /proc/mtd &&
+   [ "$(tr ' ' '\n' < /proc/cmdline | grep '^ubi\.mtd=')" = ubi.mtd=rootfs_1 ] &&
+   [ "$(cat /sys/class/ubi/ubi0/mtd_num)" = 13 ]; then
+    sysupgrade -v /tmp/sysupgrade.bin
+else
+    echo "Unexpected board or boot slot. Upgrade aborted."
+fi
+```
+
+Reconnect over SSH and check the new release and the boot slot.
+
+```sh
+grep '^DISTRIB_RELEASE=' /etc/openwrt_release
+tr ' ' '\n' < /proc/cmdline | grep '^ubi\.mtd=' # ubi.mtd=rootfs_1
+logread | grep bootcount                        # confirmed boot from rootfs slot 1
+```
+
+### Tested upgrades
 
 Tested on 2026-10-30: the unit went from the lab build to the release image
 with `sysupgrade` (settings kept). It came back in about a minute from slot B
@@ -343,11 +435,9 @@ image. Both times the unit came back in under a minute from slot B,
 And on 2026-12-22, from the 25.12.6 release to the 25.12.7 release image, with
 the same result.
 
-**Never run `sysupgrade` from the initramfs.** A TFTP-booted initramfs has no
-`ubi.mtd=` argument, so `platform.sh` falls back to `flag_boot_rootfs` from the
-U-Boot environment, the slot that last booted from flash. Before the first
-install that is the stock slot, which would be overwritten. From the initramfs,
-always flash with `ubiformat` as in step 5.
+For the direct upgrade from 25.12.4 to 25.12.7, `sysupgrade -T` accepted the
+image in emulation. Flashing and booting that direct upgrade on hardware
+remain untested.
 
 ## Installing packages
 
