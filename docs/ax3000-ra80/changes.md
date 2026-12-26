@@ -60,6 +60,10 @@ it at power on, for example `ECC:8-bit`), because with the QPIC controller the
 position of the data inside a page depends on it. With the wrong one the ART
 and UBI cannot be read, and U-Boot could not read an image written by OpenWrt.
 
+Both cases have been run on hardware with v25.12.7-1: 8 bits on the test unit,
+4 bits by the reporter of issue 5
+([results](problems.md#22-fixed-8-bit-ecc-on-units-with-an-esmt-nand)).
+
 - **8 bits do not fit in 64 bytes of OOB.** On a 2 KiB page the controller
   needs 80 bytes of OOB for 8 bits and 64 bytes for 4 bits.
 - **The strength the chip asks for is not a guide.** The GD5F1GQ5 asks for

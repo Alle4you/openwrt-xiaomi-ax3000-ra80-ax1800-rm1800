@@ -29,7 +29,7 @@ Roaming and usteer topics are covered in
 | 19 | Two units on one network with the same LAN address | Configuration |
 | 20 | Harmless log messages | Not investigated |
 | 21 | Wired ports dead after moving to v25.12.6 | Fixed (included in OpenWrt v25.12.7) |
-| 22 | Fixed 8-bit ECC on units with an ESMT NAND | Fixed in the driver and the device tree; not tested here on such a unit |
+| 22 | Fixed 8-bit ECC on units with an ESMT NAND | Fixed in the driver and the device tree; confirmed on such a unit by the reporter of issue 5 |
 
 ## 1. Serial console silent on the stock firmware
 
@@ -397,12 +397,16 @@ Switch registers read over MDIO after a boot of each image:
 - **Fix:** patches 0005 and 0006. The driver picks 8 bits or 4 bits from the
   OOB size, and the device tree no longer sets a strength (see
   [changes](changes.md#nand-ecc)).
-- **Tested (v25.12.7-1):** only the 8-bit case. On the test unit the driver
-  picked 8 bits by itself, and 20 of the 22 partitions were read in full without
-  an ECC failure and with the same checksums as on 25.12.6. These images have
-  not been run on a unit with 4-bit ECC. The reporter of issue 5 has read the
-  ESMT chip without errors with the same driver patches on OpenWrt's main
-  branch, booted from RAM.
+- **Tested with 8 bits (v25.12.7-1, here):** the driver picked 8 bits by
+  itself, and 20 of the 22 partitions were read in full without an ECC failure
+  and with the same checksums as on 25.12.6.
+- **Tested with 4 bits (v25.12.7-1, by the reporter of issue 5):** one unit
+  with an ESMT F50D1G41LB. The initramfs, booted from RAM, picked 4 bits per
+  512 bytes and read all 22 partitions in full with no ECC failure, no
+  corrected bits and no bad blocks. The unit was then upgraded with the
+  sysupgrade image, settings kept: again 4 bits with no failures, also after a
+  reboot and after a power cycle. U-Boot, its environment, ART, `bdata` and
+  the stock slot were unchanged.
 
 ## Still open or not verified
 
@@ -417,4 +421,5 @@ Switch registers read over MDIO after a boot of each image:
 - Going back to stock: the procedure in [revert-to-stock](revert-to-stock.md)
   has not been run. An upgrade from an installed OpenWrt has been
   ([install](install.md#later-upgrades)).
-- The network LEDs and the mesh button under OpenWrt.
+- The network LEDs and the mesh button under OpenWrt. The WAN LED is on the
+  [roadmap](../roadmap.md).

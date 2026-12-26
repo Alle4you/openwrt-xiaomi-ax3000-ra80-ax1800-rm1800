@@ -53,7 +53,7 @@ was seen here.
 | Switch | QCA8337 | QCA8337 | Motorcomm YT9215S |
 | Firmware slots | 36 MiB each | not stated | 30 MiB each |
 | `machid` | `8040000` | not stated | `8040002` |
-| These images | tested | v25.12.7-1 or later; not tested here | **not supported** (no driver for its switch) |
+| These images | tested | v25.12.7-1 or later; tested by the reporter of issue 5, not here | **not supported** (no driver for its switch) |
 | Source | this repository | [issue 5](https://github.com/Alle4you/openwrt-xiaomi-ax3000-ra80-ax1800-rm1800/issues/5) | [Ricardo339/xiaomi-ra80-openwrt](https://github.com/Ricardo339/xiaomi-ra80-openwrt) |
 
 How to tell them apart, on the serial console:

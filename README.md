@@ -35,9 +35,9 @@ other with 802.11k/v/r and `usteer`, replacing Xiaomi's proprietary mesh.
 > ([issue #5](https://github.com/Alle4you/openwrt-xiaomi-ax3000-ra80-ax1800-rm1800/issues/5)).
 > v25.12.4-1 and v25.12.6-1 always use 8 bits, so do not flash them on a unit
 > with the ESMT chip. From v25.12.7-1 on, the driver picks 4 or 8 bits to suit
-> the chip. The reporter of issue #5 has read the ESMT chip without errors using
-> the same driver patches on OpenWrt's main branch, but these images have not
-> been tested on it yet: boot the initramfs and do
+> the chip. The reporter of issue #5 has run v25.12.7-1 on a unit with the ESMT
+> chip, from RAM and installed, without ECC errors. Whatever chip your unit
+> has, boot the initramfs and do
 > [the checks](docs/ax3000-ra80/install.md#8-check-the-initramfs) before you
 > write anything. Details: [NAND ECC](docs/ax3000-ra80/changes.md#nand-ecc).
 
@@ -93,7 +93,8 @@ Details for each device, including partition tables, memory maps and U-Boot:
   [what was changed](docs/ax1800-rm1800/changes.md),
   [problems found](docs/ax1800-rm1800/problems.md)
 - Both: [roaming between the two](docs/roaming.md),
-  [building the images](docs/building.md)
+  [building the images](docs/building.md),
+  [roadmap](docs/roadmap.md)
 
 ## Serial console
 
