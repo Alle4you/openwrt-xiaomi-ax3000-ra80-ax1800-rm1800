@@ -5,7 +5,7 @@ that is worth moving to, for example one with a security fix or a fix that
 matters on these two routers. The items below wait for such a version: none of
 them is a reason for a release on its own, and there are no dates.
 
-Last updated: 2026-12-26.
+Last updated: 2026-12-29.
 
 ## Next release
 
@@ -45,13 +45,45 @@ The ring patches choose the sizes from the amount of RAM instead of a device
 tree property, and they also shrink the TX completion rings, which patch 0002
 leaves at full size.
 
-- **Plan:** test one ring patch together with the page patch, in place of patch
-  0002, on one router first and then on the other. The tests can start before
-  the next release.
-- **Compare:** `MemAvailable` when idle and under load, throughput in both
-  directions, and several days of normal use.
-- **Replace patch 0002 only if** more memory stays free and nothing gets worse.
-  If the kernel or OpenWrt has merged a fix by then, use that one.
+**Tested from 2026-12-26 to 2026-12-29: patch 0002 stays.** Eduard Hart's
+patch selects smaller rings when Linux reports less than 256 MiB of RAM, which
+includes both of these 256 MB routers. It ran on both, on v25.12.7-1, together
+with Mark Ruvald Pedersen's per-ring page fragment caches and in place of patch
+0002. A local variant with 2048 RX refill entries, instead of the 1024 in
+Hart's patch, ran on both as well.
+
+- **Memory in normal use** (the 2048-entry variant, one `MemAvailable` sample
+  per minute, comparable uptime windows, different clients connected):
+
+  | | Patch 0002, median / lowest | 2048-entry variant, median / lowest |
+  |---|---|---|
+  | AX3000, approximately hours 1 to 65 | 42.0 / 32.2 MiB | 51.1 / 42.8 MiB |
+  | AX1800, approximately hours 49 to 65 | 66.4 / 60.2 MiB | 75.2 / 64.6 MiB |
+
+  No out-of-memory event was seen with either driver.
+- **Throughput on the AX1800** (iperf3 server on the router, one Wi-Fi 5 test
+  client, other clients sometimes connected, three runs per driver variant):
+  with 8 streams, the median from router to client was 676 Mbit/s with patch
+  0002 and 567 to 606 Mbit/s with the test variants.
+  - The client's receive link rate was lower in 11 of the 12 test runs, and
+    patch 0002 was measured last. Dividing the throughput by a single link rate
+    sample per run reduces the gap between medians to roughly 1 to 7%. This
+    does not establish the cause.
+  - An earlier test with a different laptop gave similar medians: 686 Mbit/s
+    with patch 0002 and 683 Mbit/s with the 2048-entry variant.
+- **1024 or 2048 entries:** similar 8-stream throughput in each direction
+  tested separately. Results differed with simultaneous upload and download.
+- **Why patch 0002 stays:** roughly 9 MiB more median available memory does not
+  justify a possible loss of throughput, and no out-of-memory event was seen
+  with the current images.
+- **What would reopen it:** a report that shows one of these routers running
+  out of memory, or a fix merged in the kernel or in OpenWrt. The next test
+  should forward traffic to a wired server instead of running iperf3 on the
+  router.
+- **Two small ath11k fixes for the next release:** they correct the cleanup
+  after allocation or setup failures. The AX1800 booted and worked with both on
+  top of the 2048-entry variant, without exercising those error paths. Testing
+  them with patch 0002 is still pending.
 - **Separately, on the AX3000:** try `vm.min_free_kbytes=8192`. The reporter of
   issue 5 measured about 15 MB more `MemAvailable` with it on OpenWrt's main
   branch. This makes the kernel's reserve smaller; the driver uses as much
